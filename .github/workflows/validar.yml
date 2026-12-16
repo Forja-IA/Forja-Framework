@@ -1,0 +1,35 @@
+name: Validar Forja
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    strategy:
+      matrix:
+        sistema: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.sistema }}
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Validar paquete
+        run: python scripts/validar_forja.py
+
+      - name: Probar fallos de instalacion y continuidad
+        run: python -B -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Validar proyecto de ejemplo
+        run: python scripts/validar_forja.py --proyecto ejemplo/proyecto-minimo
+
+      - name: Auditar skill de muestra
+        run: python scripts/validar_forja.py --skill skills/compartidas/forja-iniciar-proyecto

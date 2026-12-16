@@ -1,0 +1,17 @@
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# Temporales
+tmp/
+*.tmp
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc

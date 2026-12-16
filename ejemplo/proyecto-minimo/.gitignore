@@ -1,0 +1,8 @@
+app/tmp/
+.env
+*.log
+*.tmp
+
+# Generados por Python al ejecutar la app o la verificación.
+__pycache__/
+*.pyc

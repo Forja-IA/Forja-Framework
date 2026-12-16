@@ -1,0 +1,7 @@
+interface:
+  display_name: "Forja Iniciar Proyecto"
+  short_description: "Crea la estructura base de un proyecto Forja nuevo"
+  default_prompt: "Usa $forja-iniciar-proyecto para crear un proyecto nuevo con la estructura Forja vigente."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Forja Auditoría"
+  short_description: "Audita continuidad y salud de proyectos Forja"
+  default_prompt: "Usa $forja-auditoria para revisar este proyecto sin modificar archivos."
+
+policy:
+  allow_implicit_invocation: true

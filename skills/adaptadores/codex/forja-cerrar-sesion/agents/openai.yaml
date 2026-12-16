@@ -1,0 +1,7 @@
+interface:
+  display_name: "Forja Cerrar Sesión"
+  short_description: "Cierra la sesión, deja el relevo y ejecuta la puerta Git"
+  default_prompt: "Usa $forja-cerrar-sesion para cerrar la sesión, actualizar estado.md y revisar Git sin publicar salvo autorización explícita."
+
+policy:
+  allow_implicit_invocation: true

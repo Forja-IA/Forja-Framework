@@ -1,0 +1,7 @@
+interface:
+  display_name: "Forja Alineación"
+  short_description: "Diagnostica y alinea un proyecto tras confirmación"
+  default_prompt: "Usa $forja-alineacion para diagnosticar en solo lectura y proponer ajustes mínimos; aplícalos únicamente tras confirmación."
+
+policy:
+  allow_implicit_invocation: true

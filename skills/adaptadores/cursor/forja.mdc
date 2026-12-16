@@ -1,0 +1,22 @@
+---
+description: Entrada de Forja para Cursor; mantiene el proyecto como fuente de verdad.
+alwaysApply: true
+---
+
+# Forja en Cursor
+
+Antes de modificar archivos, lee `AGENTS.md`, `INSTRUCCIONES.md` y `estado.md`.
+Contrasta el relevo con Git y trabaja solo dentro del checkout actual.
+
+Usa las skills de Forja cuando el usuario pida iniciar, auditar, alinear o
+cerrar una sesión. No copies el contenido de los `SKILL.md` en estas reglas:
+descúbrelos desde la instalación Agent Skills si Cursor los admite; en caso
+contrario, lee el `SKILL.md` concreto desde la instalación de Forja.
+
+No trates el historial del chat, la memoria de Cursor ni `.cursor/` como fuente
+de verdad. Git, los archivos del proyecto y los artefactos verificables sí lo
+son. No hagas commit, push, reset, rebase ni borres ramas sin autorización.
+
+En trabajo paralelo, cada agente que escriba usa un worktree independiente.
+Un worktree no es un sandbox: respeta igualmente los permisos y las
+restricciones del proyecto.

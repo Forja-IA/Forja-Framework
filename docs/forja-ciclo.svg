@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Diagrama del ciclo de trabajo de Forja: antes de trabajar se lee INSTRUCCIONES.md y estado.md, se trabaja, y al cerrar se sobrescribe estado.md. Debajo se muestra dónde vive cada tipo de memoria.">
+  <title>Forja — el ciclo de una sesión</title>
+
+  <rect x="0" y="0" width="900" height="520" rx="14" fill="#FBFAF9"/>
+
+  <text x="40" y="52" font-size="23" font-weight="600" fill="#1F2328">Forja — el ciclo de una sesión</text>
+  <text x="40" y="76" font-size="14" fill="#5B6169">Un agente entra, entiende la situación y deja el relevo escrito. Sin depender del chat.</text>
+
+  <!-- ============ FASE 1 ============ -->
+  <rect x="40" y="108" width="240" height="150" rx="10" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <rect x="40" y="108" width="240" height="4" rx="2" fill="#B45309"/>
+  <text x="60" y="136" font-size="11" font-weight="700" fill="#B45309" letter-spacing="0.8">1 · ANTES DE TRABAJAR</text>
+  <text x="60" y="163" font-size="13.5" fill="#1F2328">Leer</text>
+  <text x="60" y="186" font-size="13.5" font-weight="600" fill="#1F2328">INSTRUCCIONES.md</text>
+  <text x="60" y="207" font-size="13.5" font-weight="600" fill="#1F2328">estado.md</text>
+  <text x="60" y="232" font-size="12.5" fill="#5B6169">wiki/ solo si hay contexto</text>
+  <text x="60" y="248" font-size="12.5" fill="#5B6169">relevante</text>
+
+  <!-- flecha 1 -> 2 -->
+  <line x1="292" y1="183" x2="336" y2="183" stroke="#B0AAA2" stroke-width="1.8"/>
+  <path d="M336 183 l-8 -4.5 v9 z" fill="#B0AAA2"/>
+
+  <!-- ============ FASE 2 ============ -->
+  <rect x="348" y="108" width="204" height="150" rx="10" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <rect x="348" y="108" width="204" height="4" rx="2" fill="#6B7280"/>
+  <text x="368" y="136" font-size="11" font-weight="700" fill="#6B7280" letter-spacing="0.8">2 · TRABAJO</text>
+  <text x="368" y="166" font-size="13.5" fill="#1F2328">Tocar solo lo necesario</text>
+  <text x="368" y="189" font-size="13.5" fill="#1F2328">Verificar el resultado</text>
+  <text x="368" y="216" font-size="12.5" fill="#5B6169">Temporales en app/tmp/</text>
+  <text x="368" y="240" font-size="12.5" fill="#5B6169">Git destructivo: solo con</text>
+  <text x="368" y="252" font-size="12.5" fill="#5B6169">confirmación</text>
+
+  <!-- flecha 2 -> 3 -->
+  <line x1="564" y1="183" x2="608" y2="183" stroke="#B0AAA2" stroke-width="1.8"/>
+  <path d="M608 183 l-8 -4.5 v9 z" fill="#B0AAA2"/>
+
+  <!-- ============ FASE 3 ============ -->
+  <rect x="620" y="108" width="240" height="150" rx="10" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <rect x="620" y="108" width="240" height="4" rx="2" fill="#15803D"/>
+  <text x="640" y="136" font-size="11" font-weight="700" fill="#15803D" letter-spacing="0.8">3 · AL CERRAR</text>
+  <text x="640" y="163" font-size="13.5" fill="#1F2328">Sobrescribir</text>
+  <text x="640" y="186" font-size="13.5" font-weight="600" fill="#1F2328">estado.md</text>
+  <text x="640" y="209" font-size="12.5" fill="#5B6169">Registrar la verificación</text>
+  <text x="640" y="228" font-size="12.5" fill="#5B6169">wiki/ y artefactos/ solo</text>
+  <text x="640" y="243" font-size="12.5" fill="#5B6169">si procede · commit si hay hito</text>
+
+  <!-- bucle de vuelta 3 -> 1 -->
+  <path d="M740 262 v28 a8 8 0 0 1 -8 8 H168 a8 8 0 0 0 -8 -8 v-24"
+        fill="none" stroke="#B0AAA2" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <path d="M160 260 l-4.5 9 h9 z" fill="#B0AAA2"/>
+  <text x="352" y="313" font-size="12" font-style="italic" fill="#8A857E">la siguiente sesión empieza aquí</text>
+
+  <!-- ============ MEMORIAS ============ -->
+  <line x1="40" y1="356" x2="860" y2="356" stroke="#E4E1DC" stroke-width="1.5"/>
+  <text x="40" y="386" font-size="15" font-weight="600" fill="#1F2328">Dónde vive cada cosa</text>
+
+  <rect x="40" y="404" width="196" height="82" rx="9" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <text x="58" y="430" font-size="13.5" font-weight="600" fill="#B45309">estado.md</text>
+  <text x="58" y="452" font-size="12.5" fill="#1F2328">Situación y relevo</text>
+  <text x="58" y="471" font-size="12" fill="#8A857E">Se sobrescribe cada sesión</text>
+
+  <rect x="248" y="404" width="196" height="82" rx="9" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <text x="266" y="430" font-size="13.5" font-weight="600" fill="#15803D">wiki/</text>
+  <text x="266" y="452" font-size="12.5" fill="#1F2328">Decisiones, arquitectura</text>
+  <text x="266" y="471" font-size="12" fill="#8A857E">Sobrevive muchas sesiones</text>
+
+  <rect x="456" y="404" width="196" height="82" rx="9" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <text x="474" y="430" font-size="13.5" font-weight="600" fill="#6B7280">artefactos/</text>
+  <text x="474" y="452" font-size="12.5" fill="#1F2328">Informes, auditorías</text>
+  <text x="474" y="471" font-size="12" fill="#8A857E">Puntual, puede caducar</text>
+
+  <rect x="664" y="404" width="196" height="82" rx="9" fill="#FFFFFF" stroke="#E4E1DC" stroke-width="1.5"/>
+  <text x="682" y="430" font-size="13.5" font-weight="600" fill="#1F2328">Git</text>
+  <text x="682" y="452" font-size="12.5" fill="#1F2328">Qué cambió</text>
+  <text x="682" y="471" font-size="12" fill="#8A857E">Historial técnico</text>
+</svg>

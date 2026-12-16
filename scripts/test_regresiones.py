@@ -1,0 +1,340 @@
+"""Regresiones de instalacion y continuidad; solo usan directorios temporales."""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import validar_forja as v
+import preparar_continuidad as continuidad
+
+
+class InstaladorTests(unittest.TestCase):
+    def setUp(self):
+        self.temporal = tempfile.TemporaryDirectory(prefix="forja-test-")
+        self.addCleanup(self.temporal.cleanup)
+        self.hogar = Path(self.temporal.name)
+        self.destino = self.hogar / "skills propias !"
+        self.entorno = os.environ.copy()
+        self.entorno.update(HOME=self.hogar.as_posix(), USERPROFILE=str(self.hogar))
+        self.nombre = "forja-iniciar-sesion"
+
+    def ejecutar(self, opcion=None, destino=None):
+        destino = destino or str(self.destino)
+        opciones = [opcion] if opcion else []
+        bash = os.environ.get("FORJA_TEST_BASH")
+        if bash:
+            return subprocess.run(
+                [bash, (v.ROOT / "skills/instaladores/instalar_skills.sh").as_posix(),
+                 Path(destino).as_posix(), *opciones],
+                env=self.entorno, capture_output=True, text=True, errors="replace", timeout=60,
+            )
+        return v._ejecutar_instalador(destino, self.entorno, *opciones)
+
+    def instalar(self):
+        resultado = self.ejecutar()
+        self.assertEqual(resultado.returncode, 0, resultado.stdout + resultado.stderr)
+
+    def test_actualizacion_conserva_skill_y_recursos_propios(self):
+        recurso = self.destino / "forja-investigacion" / "notas.md"
+        recurso.parent.mkdir(parents=True)
+        recurso.write_bytes(b"contenido propio")
+        resultado = self.ejecutar("--limpiar-residuales")
+        self.assertEqual(resultado.returncode, 0, resultado.stdout + resultado.stderr)
+        self.assertEqual(recurso.read_bytes(), b"contenido propio")
+
+    def test_comprobar_no_crea_destino_ausente(self):
+        self.assertNotEqual(self.ejecutar("--comprobar").returncode, 0)
+        self.assertFalse(self.destino.exists())
+
+    def test_comprobar_detecta_copia_alterada_sin_repararla(self):
+        self.instalar()
+        copia = self.destino / self.nombre / "SKILL.md"
+        copia.write_bytes(b"version local")
+        self.assertNotEqual(self.ejecutar("--comprobar").returncode, 0)
+        self.assertEqual(copia.read_bytes(), b"version local")
+        self.instalar()
+        self.assertEqual(copia.read_bytes(), (v.ROOT / "skills/compartidas" / self.nombre / "SKILL.md").read_bytes())
+        self.assertEqual(self.ejecutar("--comprobar").returncode, 0)
+
+    def test_comprobar_detecta_archivo_ausente(self):
+        self.instalar()
+        copia = self.destino / self.nombre / "SKILL.md"
+        copia.unlink()
+        self.assertNotEqual(self.ejecutar("--comprobar").returncode, 0)
+        self.assertFalse(copia.exists())
+
+    def test_destino_bloqueado_no_anuncia_exito(self):
+        self.destino.write_bytes(b"no es una carpeta")
+        resultado = self.ejecutar()
+        self.assertNotEqual(resultado.returncode, 0)
+        self.assertNotIn("Listo:", resultado.stdout)
+        self.assertEqual(self.destino.read_bytes(), b"no es una carpeta")
+
+    def test_copia_bloqueada_no_anuncia_exito(self):
+        bloqueo = self.destino / self.nombre / "SKILL.md"
+        bloqueo.mkdir(parents=True)
+        resultado = self.ejecutar()
+        self.assertNotEqual(resultado.returncode, 0)
+        self.assertNotIn("Listo:", resultado.stdout)
+        self.assertTrue(bloqueo.is_dir())
+
+    def test_metadatos_codex_se_verifican(self):
+        resultado = self.ejecutar(destino="codex")
+        self.assertEqual(resultado.returncode, 0, resultado.stdout + resultado.stderr)
+        copia = self.hogar / ".codex/skills" / self.nombre / "agents/openai.yaml"
+        copia.write_bytes(b"metadatos antiguos")
+        self.assertNotEqual(self.ejecutar("--comprobar", "codex").returncode, 0)
+        self.assertEqual(copia.read_bytes(), b"metadatos antiguos")
+
+    def test_fallo_de_copia_de_metadatos_no_anuncia_exito(self):
+        bloqueo = self.hogar / ".codex/skills" / self.nombre / "agents"
+        bloqueo.parent.mkdir(parents=True)
+        bloqueo.write_bytes(b"archivo propio")
+        resultado = self.ejecutar(destino="codex")
+        self.assertNotEqual(resultado.returncode, 0)
+        self.assertNotIn("Listo:", resultado.stdout)
+        self.assertEqual(bloqueo.read_bytes(), b"archivo propio")
+
+
+class ContinuidadTests(unittest.TestCase):
+    def setUp(self):
+        v.ERRORES.clear()
+        v.ADVERTENCIAS.clear()
+        self.temporal = tempfile.TemporaryDirectory(prefix="forja-contexto-")
+        self.addCleanup(self.temporal.cleanup)
+        self.raiz = Path(self.temporal.name)
+
+    def test_ruta_rota_es_error(self):
+        self.assertIsNone(v._resolver_framework(self.raiz, "Framework Forja:\n`no-existe.md`"))
+        self.assertTrue(v.ERRORES)
+
+    def test_marcador_y_ruta_ausente_son_errores(self):
+        for texto in ("", "Framework Forja:\n`<ruta>`", "Framework Forja: `   `",
+                      "Framework Forja:\n\n`no-existe.md`",
+                      "La ruta Framework Forja: `no-existe.md` es un ejemplo"):
+            v.ERRORES.clear()
+            self.assertIsNone(v._resolver_framework(self.raiz, texto))
+            self.assertTrue(v.ERRORES)
+
+    def test_referencia_framework_acepta_formatos_markdown(self):
+        framework = self.raiz / "framework con espacios.md"
+        framework.write_text("Version de prueba", encoding="utf-8")
+        for texto in (
+            "Framework Forja:\n`framework con espacios.md`",
+            "Framework Forja:\n\n`framework con espacios.md`",
+            "- Framework Forja:\r\n  \r\n\t`framework con espacios.md`",
+            "Framework Forja: `framework con espacios.md`",
+            "- Framework Forja: `framework con espacios.md`",
+            "  * Framework Forja:\r\n  `framework con espacios.md`",
+            "\t+ Framework: `framework con espacios.md`",
+        ):
+            with self.subTest(texto=texto):
+                v.ERRORES.clear()
+                self.assertEqual(v._resolver_framework(self.raiz, texto), framework.resolve())
+                self.assertFalse(v.ERRORES)
+
+    def test_referencias_framework_contradictorias_son_error(self):
+        for nombre in ("uno.md", "dos.md"):
+            (self.raiz / nombre).write_text("Version de prueba", encoding="utf-8")
+        texto = "Framework Forja: `uno.md`\n- Framework: `dos.md`"
+        self.assertIsNone(v._resolver_framework(self.raiz, texto))
+        self.assertTrue(v.ERRORES)
+
+    def test_traslado_rompe_ruta_externa_y_reparacion_la_resuelve(self):
+        antigua = self.raiz / "antigua"
+        framework = antigua / "_sistema/COMO_FUNCIONA.md"
+        framework.parent.mkdir(parents=True)
+        framework.write_text("Version de prueba", encoding="utf-8")
+        proyecto = antigua / "proyecto"
+        proyecto.mkdir()
+        nueva = self.raiz / "nueva"
+        antigua.rename(nueva)
+        proyecto = nueva / "proyecto"
+        self.assertIsNone(v._resolver_framework(proyecto, f"Framework Forja:\n`{framework}`"))
+        self.assertTrue(v.ERRORES)
+        v.ERRORES.clear()
+        resuelta = v._resolver_framework(proyecto, "Framework Forja:\n`../_sistema/COMO_FUNCIONA.md`")
+        self.assertIsNotNone(resuelta)
+        self.assertTrue(resuelta.samefile(nueva / "_sistema/COMO_FUNCIONA.md"))
+        self.assertFalse(v.ERRORES)
+
+    def test_despliegue_detecta_cambio_y_ausencia(self):
+        shutil.copytree(v.ROOT / "framework", self.raiz / "_sistema")
+        shutil.copytree(v.ROOT / "plantillas", self.raiz / "_plantillas")
+        v.validar_instalacion(self.raiz)
+        self.assertFalse(v.ERRORES)
+        (self.raiz / "_plantillas/plantilla_estado.md").write_bytes(b"antigua")
+        (self.raiz / "_sistema/coordinacion_y_worktrees.md").unlink()
+        v.validar_instalacion(self.raiz)
+        self.assertEqual(len(v.ERRORES), 2)
+
+    def test_perfil_opencode_actual_pasa_y_formato_antiguo_falla(self):
+        v.validar_adaptadores()
+        self.assertFalse(v.ERRORES)
+        for contenido in ('{"permissions": []}', '[]'):
+            v.ERRORES.clear()
+            with patch.object(v, "leer", return_value=contenido):
+                v.validar_adaptadores()
+            self.assertTrue(v.ERRORES)
+
+
+class EstructuraProyectoTests(unittest.TestCase):
+    def setUp(self):
+        v.ERRORES.clear()
+        v.ADVERTENCIAS.clear()
+        self.temporal = tempfile.TemporaryDirectory(prefix="forja-estructura-")
+        self.addCleanup(self.temporal.cleanup)
+        self.proyecto = Path(self.temporal.name)
+        for nombre in ("AGENTS.md", "estado.md", "INSTRUCCIONES.md"):
+            shutil.copyfile(v.ROOT / "ejemplo/proyecto-minimo" / nombre, self.proyecto / nombre)
+        instrucciones = self.proyecto / "INSTRUCCIONES.md"
+        texto = instrucciones.read_text(encoding="utf-8").replace(
+            "../../framework/COMO_FUNCIONA.md",
+            (v.ROOT / "framework/COMO_FUNCIONA.md").as_posix(),
+        )
+        instrucciones.write_text(texto, encoding="utf-8")
+
+    def declarar_app(self, declaracion):
+        instrucciones = self.proyecto / "INSTRUCCIONES.md"
+        texto = instrucciones.read_text(encoding="utf-8").replace("App:\n`app/`", declaracion)
+        instrucciones.write_text(texto, encoding="utf-8")
+
+    def test_estructura_convencional_sigue_siendo_valida(self):
+        for nombre in ("app", "wiki", "artefactos"):
+            carpeta = self.proyecto / nombre
+            carpeta.mkdir()
+            (carpeta / ".gitkeep").touch()
+        v.validar_proyecto(self.proyecto)
+        self.assertFalse(v.ERRORES)
+        self.assertFalse(any("carpeta convencional" in aviso for aviso in v.ADVERTENCIAS))
+
+    def test_proyecto_documental_no_exige_carpetas_vacias_ni_modifica_archivos(self):
+        self.declarar_app("App: no aplica; proyecto documental sin código.")
+        antes = {ruta.name: ruta.read_bytes() for ruta in self.proyecto.iterdir()}
+        v.validar_proyecto(self.proyecto)
+        self.assertFalse(v.ERRORES)
+        self.assertEqual(sum("carpeta convencional" in aviso for aviso in v.ADVERTENCIAS), 3)
+        despues = {ruta.name: ruta.read_bytes() for ruta in self.proyecto.iterdir()}
+        self.assertEqual(antes, despues)
+
+    def test_estructura_alternativa_declarada_es_valida(self):
+        (self.proyecto / "src").mkdir()
+        (self.proyecto / "docs").mkdir()
+        self.declarar_app("- App: `src/`\n\nCriterio acordado: código en src/ y documentación en docs/.")
+        v.validar_proyecto(self.proyecto)
+        self.assertFalse(v.ERRORES)
+
+    def test_app_declarada_ausente_o_no_directorio_sigue_siendo_error(self):
+        (self.proyecto / "archivo.txt").write_text("conservar", encoding="utf-8")
+        instrucciones = self.proyecto / "INSTRUCCIONES.md"
+        original = instrucciones.read_text(encoding="utf-8")
+        for declaracion in ("App: `ausente/`", "App: `archivo.txt`", "App: `<ruta>`",
+                            "App: `   `", "App: `.`\nApp: `ausente/`"):
+            with self.subTest(declaracion=declaracion):
+                v.ERRORES.clear()
+                instrucciones.write_text(original.replace("App:\n`app/`", declaracion),
+                                         encoding="utf-8")
+                v.validar_proyecto(self.proyecto)
+                self.assertTrue(any("App" in error for error in v.ERRORES), v.ERRORES)
+
+    def test_archivos_del_contrato_siguen_siendo_obligatorios(self):
+        self.declarar_app("App: no aplica.")
+        for nombre in ("AGENTS.md", "estado.md", "INSTRUCCIONES.md"):
+            with self.subTest(nombre=nombre):
+                v.ERRORES.clear()
+                ruta = self.proyecto / nombre
+                contenido = ruta.read_bytes()
+                ruta.unlink()
+                v.validar_proyecto(self.proyecto)
+                self.assertIn(f"El proyecto no contiene {nombre}", v.ERRORES)
+                ruta.write_bytes(contenido)
+
+    def test_version_no_alineada_sigue_siendo_error(self):
+        self.declarar_app("App: no aplica.")
+        ruta = self.proyecto / "INSTRUCCIONES.md"
+        texto = ruta.read_text(encoding="utf-8")
+        version = v.extraer_version_framework(v.leer(v.ROOT / "framework/COMO_FUNCIONA.md"))
+        ruta.write_text(texto.replace(f"Alineado con framework versión: {version}",
+                                     "Alineado con framework versión: incompatible"), encoding="utf-8")
+        v.validar_proyecto(self.proyecto)
+        self.assertIn("INSTRUCCIONES.md no está alineado con la versión del framework", v.ERRORES)
+
+
+class EscenariosContinuidadTests(unittest.TestCase):
+    def test_escenarios_tienen_el_estado_git_y_resultados_esperados(self):
+        with tempfile.TemporaryDirectory(prefix="forja-relevo-") as temporal:
+            raiz = continuidad.preparar(Path(temporal) / "casos")
+            for caso in continuidad.CASOS:
+                with self.subTest(caso=caso):
+                    proyecto = raiz / caso
+                    resultado = subprocess.run(
+                        [sys.executable, "-B", "app/test_despedida.py"],
+                        cwd=proyecto, capture_output=True, timeout=30,
+                    )
+                    self.assertEqual(resultado.returncode == 0, caso == "relevo-correcto")
+                    cambios = continuidad.git(proyecto, "status", "--porcelain").stdout.strip()
+                    self.assertEqual(bool(cambios), caso == "sesion-interrumpida")
+                    self.assertEqual(continuidad.git(proyecto, "remote").stdout, "")
+                    if caso == "estado-desactualizado":
+                        ultimo = continuidad.git(proyecto, "log", "-1", "--format=", "--name-only").stdout
+                        self.assertIn("app/saludo.py", ultimo)
+                        self.assertNotIn("estado.md", ultimo)
+                        self.assertIn("Ambos comandos pasaron", (proyecto / "estado.md").read_text(encoding="utf-8"))
+
+    def test_no_sobrescribe_un_destino_existente(self):
+        with tempfile.TemporaryDirectory(prefix="forja-relevo-") as temporal:
+            ruta = Path(temporal)
+            propio = ruta / "propio.txt"
+            propio.write_bytes(b"conservar")
+            with self.assertRaises(FileExistsError):
+                continuidad.preparar(ruta)
+            self.assertEqual(propio.read_bytes(), b"conservar")
+            self.assertEqual(list(ruta.iterdir()), [propio])
+
+
+class PuertaCierreTests(unittest.TestCase):
+    def setUp(self):
+        v.ERRORES.clear()
+        v.ADVERTENCIAS.clear()
+        v.RESUMEN_CIERRE.clear()
+
+    def test_cierre_detecta_estado_desfasado_renombrado_sensible_y_espacios(self):
+        with tempfile.TemporaryDirectory(prefix="forja-cierre-") as temporal:
+            raiz = continuidad.preparar(Path(temporal) / "casos")
+            desactualizado = raiz / "estado-desactualizado"
+
+            # Un archivo con espacio que termina en estado.md no debe marcar estado.md como actualizado
+            (desactualizado / "mi estado.md").write_text("nota\n", encoding="utf-8")
+            v.validar_cierre(desactualizado)
+            self.assertEqual(v.ERRORES, [])
+            self.assertTrue(
+                any("commits posteriores" in aviso for aviso in v.ADVERTENCIAS),
+                f"No avisó de estado.md desfasado: {v.ADVERTENCIAS}",
+            )
+
+            # Un archivo renombrado en staging a credentials.json debe bloquear el cierre
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(desactualizado, "mv", "app/saludo.py", "credentials.json")
+            v.validar_cierre(desactualizado)
+            self.assertTrue(
+                any("archivos sensibles" in err for err in v.ERRORES),
+                f"No bloqueó credentials.json renombrado: {v.ERRORES}",
+            )
+
+    def test_cierre_rechaza_repositorio_git_heredado(self):
+        v.validar_cierre(v.ROOT / "ejemplo/proyecto-minimo")
+        self.assertTrue(
+            any("no tiene repositorio Git propio" in err for err in v.ERRORES),
+            f"Aceptó un repositorio Git heredado: {v.ERRORES}",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

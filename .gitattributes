@@ -1,0 +1,7 @@
+# Los scripts de shell deben conservar finales de linea LF.
+# Con CRLF fallan en Linux y macOS con "bad interpreter: /usr/bin/env bash^M".
+*.sh text eol=lf
+
+# Los scripts de Windows requieren CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
