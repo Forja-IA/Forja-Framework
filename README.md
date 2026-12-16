@@ -1,6 +1,8 @@
-![Forja IA](docs/banner.jpg)
+<img src="docs/forja-icon.png" alt="Emblema de Forja, un yunque con una chispa" width="56" height="56">
 
 # Forja Framework
+
+![Un herrero forja una IA en un taller iluminado por el fuego, con el icono azul de Forja grabado en el yunque](docs/banner.jpg)
 
 [![Validar Forja](https://github.com/Forja-IA/Forja-Framework/actions/workflows/validar.yml/badge.svg)](https://github.com/Forja-IA/Forja-Framework/actions/workflows/validar.yml)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
