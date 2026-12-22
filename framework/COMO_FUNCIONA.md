@@ -94,7 +94,8 @@ Un permiso recordado en el chat no sustituye la política vigente.
   lo hecho, verificado y pendiente sin cerrar el chat ni revisar todo Git.
 - **Puerta Git de cierre**: al cerrar, revisar de forma no destructiva rama,
   estado, diff, archivos nuevos, verificaciones, alcance y posibles datos
-  sensibles (puede mecanizarse con `python scripts/validar_forja.py --cierre .`).
+  sensibles (puede mecanizarse con
+  `python "<ruta-al-paquete>/scripts/validar_forja.py" --cierre "<ruta-del-proyecto>"`).
 - Tres niveles explícitos:
   - `Cierre normal`: actualizar el relevo y recomendar el siguiente paso.
   - `Cerrar y guardar hito`: crear commit solo si el usuario lo pide y la puerta

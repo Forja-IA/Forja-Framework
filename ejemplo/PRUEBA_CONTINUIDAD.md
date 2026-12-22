@@ -63,15 +63,9 @@ con T3 Code 0.1.13 y GPT-6 Luna. El recorrido con notas convencionales y el
 recorrido con Framework diagnosticaron correctamente los tres casos sintéticos.
 Cada recorrido necesitó reintentar el caso interrumpido cuando el primer chat
 indicó que carecía de terminal. El piloto permite comprobar la continuidad
-en esos casos. El ahorro de tiempo o contexto en proyectos reales sigue por medir.
-
-En una comprobación separada, Engine `903fb02` detectó que había cambiado
-`estado.md` aunque Git seguía mostrando el mismo `HEAD` y el mismo resumen
-de cambios. La entrada rápida indicó `unchecked` y la comprobación completa
-registró `mismatch`. El recibo del hito original quedó disponible para cotejo.
-
-Los tiempos, resultados esperados y pasos para repetirlo están en el
-[informe del paquete de distribución](https://github.com/Forja-IA/Forja-Framework-Minimo/blob/899d01e71295f759f7dd6ac397c8d4f452314eab/docs/resultado-prueba.md).
+en esos casos; el ahorro de tiempo o contexto en proyectos reales sigue por
+medir. El registro detallado de tiempos y trazas del ensayo pertenece a un
+informe interno no público.
 
 ## Comprobar organización y documentación operativa
 

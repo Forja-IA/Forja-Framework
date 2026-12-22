@@ -105,7 +105,15 @@ fi
 if [ "$limpiar" = si ]; then
     echo "Aviso: --limpiar-residuales ya no borra carpetas; requiere revision manual."
 fi
+rechazar_enlace() {
+    if [ -L "$1" ]; then
+        echo "Error: ruta enlazada no permitida en destino: $1" >&2
+        exit 1
+    fi
+}
+
 if [ "$comprobar" = no ]; then
+    rechazar_enlace "$DESTINO"
     mkdir -p "$DESTINO"
 fi
 
@@ -116,7 +124,9 @@ for ruta in "$ORIGEN"/*/; do
 
     echo "Comprobando $skill ..."
     if [ "$comprobar" = no ]; then
+        rechazar_enlace "$DESTINO/$skill"
         mkdir -p "$DESTINO/$skill"
+        rechazar_enlace "$DESTINO/$skill/SKILL.md"
         [ ! -d "$DESTINO/$skill/SKILL.md" ] || { echo "Error: SKILL.md es un directorio." >&2; exit 1; }
         cp -f "$ruta/SKILL.md" "$DESTINO/$skill/SKILL.md"
     fi
@@ -124,7 +134,9 @@ for ruta in "$ORIGEN"/*/; do
 
     if [ "$metadatos_codex" = si ]; then
         if [ "$comprobar" = no ]; then
+            rechazar_enlace "$DESTINO/$skill/agents"
             mkdir -p "$DESTINO/$skill/agents"
+            rechazar_enlace "$DESTINO/$skill/agents/openai.yaml"
             [ ! -d "$DESTINO/$skill/agents/openai.yaml" ] || { echo "Error: openai.yaml es un directorio." >&2; exit 1; }
             cp -f "$METADATOS/$skill/agents/openai.yaml" "$DESTINO/$skill/agents/openai.yaml"
         fi

@@ -27,6 +27,7 @@ carpeta asignada y la ruta exacta al `estado.md` vigente (un worktree nuevo no
 hereda cambios sin commit del origen):
 
 > Trabaja en `<worktree asignado>`, rama `<rama>`, base `<HEAD>`.
+> Framework en `<ruta al framework>` (si la ruta relativa de `INSTRUCCIONES.md` no existe aquí, resuélvela desde el checkout principal).
 > Lee en solo lectura el relevo vigente en `<ruta exacta a estado.md>` (sección
 > o tarea `<ID>`). Comprueba tu carpeta antes de actuar; si discrepa, avísame.
 

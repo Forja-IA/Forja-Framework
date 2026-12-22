@@ -152,12 +152,29 @@ def extraer_frontmatter(texto: str) -> dict[str, str]:
     return datos
 
 
-def _archivos_skill(carpeta: Path) -> list[Path]:
-    return sorted(
-        ruta
-        for ruta in carpeta.rglob("*")
-        if ruta.is_file() and ".git" not in ruta.parts
-    )
+def _archivos_skill(carpeta: Path) -> tuple[list[Path], list[Path]]:
+    """Devuelve (archivos_regulares, enlaces_simbolicos) sin seguir enlaces."""
+    archivos: list[Path] = []
+    enlaces: list[Path] = []
+    for raiz, directorios, nombres in os.walk(carpeta, followlinks=False):
+        ruta_raiz = Path(raiz)
+        siguiente_dirs: list[str] = []
+        for nombre in sorted(directorios):
+            if nombre == ".git":
+                continue
+            ruta = ruta_raiz / nombre
+            if ruta.is_symlink():
+                enlaces.append(ruta)
+            else:
+                siguiente_dirs.append(nombre)
+        directorios[:] = siguiente_dirs
+        for nombre in sorted(nombres):
+            ruta = ruta_raiz / nombre
+            if ruta.is_symlink():
+                enlaces.append(ruta)
+            elif ruta.is_file():
+                archivos.append(ruta)
+    return sorted(archivos), sorted(enlaces)
 
 
 def validar_skill_externa(entrada: Path) -> None:
@@ -205,7 +222,7 @@ def validar_skill_externa(entrada: Path) -> None:
         "La skill externa declara allowed-tools, un campo experimental que requiere revision",
     )
 
-    archivos = _archivos_skill(carpeta)
+    archivos, enlaces_simbolicos = _archivos_skill(carpeta)
     enlaces = sorted(set(re.findall(r"https?://[^\s)>\]}`]+", texto)))
     ejecutables = [
         ruta_archivo
@@ -214,7 +231,6 @@ def validar_skill_externa(entrada: Path) -> None:
         or ruta_archivo.suffix.lower()
         in {".bat", ".cmd", ".exe", ".jar", ".js", ".ps1", ".py", ".sh", ".ts"}
     ]
-    enlaces_simbolicos = [ruta_archivo for ruta_archivo in archivos if ruta_archivo.is_symlink()]
     sensibles = [
         ruta_archivo
         for ruta_archivo in archivos
@@ -447,6 +463,11 @@ def validar_instaladores() -> None:
         and "posible copia duplicada" in shell.lower(),
         "Los instaladores no avisan sobre copias duplicadas de Codex",
     )
+    if os.name != "nt":
+        comprobar(
+            os.access(ROOT / "skills/instaladores/instalar_skills.sh", os.X_OK),
+            "skills/instaladores/instalar_skills.sh no tiene permiso de ejecución (+x)",
+        )
 
 
 def _ejecutar_instalador(
@@ -751,6 +772,18 @@ def _rutas_declaradas(instrucciones: str, etiqueta: str) -> list[str]:
     return list(dict.fromkeys(valor.strip() for valor in coincidencias))
 
 
+def _checkout_principal(proyecto: Path) -> Path | None:
+    """Devuelve el checkout principal si proyecto es un worktree enlazado de Git."""
+    lista = _git(proyecto, "worktree", "list", "--porcelain")
+    if lista is None or lista.returncode != 0:
+        return None
+    for linea in lista.stdout.splitlines():
+        if linea.startswith("worktree "):
+            principal = Path(linea.split(" ", 1)[1].strip()).resolve()
+            return principal if principal != proyecto.resolve() else None
+    return None
+
+
 def _resolver_framework(proyecto: Path, instrucciones: str) -> Path | None:
     referencias = _rutas_declaradas(instrucciones, r"Framework(?: Forja)?")
     if not referencias:
@@ -765,10 +798,15 @@ def _resolver_framework(proyecto: Path, instrucciones: str) -> Path | None:
         comprobar(False, "La ruta de Framework Forja está vacía o conserva un marcador pendiente")
         return None
 
-    ruta = Path(valor).expanduser()
-    if not ruta.is_absolute():
-        ruta = proyecto / ruta
+    ruta_original = Path(valor).expanduser()
+    ruta = ruta_original if ruta_original.is_absolute() else (proyecto / ruta_original)
     ruta = ruta.resolve()
+    if not ruta.is_file() and not ruta_original.is_absolute():
+        principal = _checkout_principal(proyecto)
+        if principal is not None:
+            alternativa = (principal / ruta_original).resolve()
+            if alternativa.is_file():
+                ruta = alternativa
     comprobar(ruta.is_file(), f"La ruta de Framework Forja no existe: {ruta}")
     return ruta if ruta.is_file() else None
 
@@ -812,7 +850,7 @@ def validar_proyecto(proyecto: Path) -> None:
             "AGENTS.md no recuerda localizar las reglas aplicables",
         )
         advertir(
-            re.search(r"contenido\s+no\s+confiable", agents, re.IGNORECASE)
+            re.search(r"contenido\s+(?:externo\s+como\s+)?no\s+confiable", agents, re.IGNORECASE)
             is not None,
             "AGENTS.md no trata el contenido externo como no confiable",
         )
@@ -1072,11 +1110,20 @@ def validar_cierre(proyecto: Path) -> None:
         f"Hay conflictos Git sin resolver que bloquean el cierre: {', '.join(conflictos)}",
     )
 
+    def _es_sensible(ruta_rel: str) -> bool:
+        nombre = Path(ruta_rel).name.lower()
+        if nombre in {".env.example", ".env.sample", ".env.template"}:
+            return False
+        if nombre == ".env" or nombre.startswith(".env."):
+            return True
+        if nombre in {"credentials.json", "id_rsa", "id_ed25519", "secrets.json"}:
+            return True
+        return Path(ruta_rel).suffix.lower() in {".pem", ".key"}
+
     sensibles_cambios = [
         ruta
         for ruta in sorted(set(preparados + modificados + sin_rastrear + conflictos))
-        if Path(ruta).name.lower() in {".env", "credentials.json", "id_rsa", "id_ed25519", "secrets.json"}
-        or Path(ruta).suffix.lower() in {".pem", ".key"}
+        if _es_sensible(ruta) and (proyecto / ruta).exists()
     ]
     comprobar(
         not sensibles_cambios,

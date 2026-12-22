@@ -234,8 +234,10 @@ Para probar T3 Code con casos sintéticos, seguir la
 del paquete del comportamiento real del cliente y no exige MCP para empezar.
 
 La [revisión del método con casos reales](docs/revision_metodo_2026-11-13.md)
-documenta utilidad, fricciones y límites observados. La integración incluye un
-flujo opcional con Kanvas; abrir el tablero no envía encargos al agente.
+documenta utilidad, fricciones y límites observados. Para proyectos complejos,
+el anexo [coordinacion_y_worktrees.md](framework/coordinacion_y_worktrees.md#tablero-externo-de-tareas-opcional)
+recoge el uso opcional de un tablero externo como Kanvas; abrir el tablero no
+envía encargos al agente.
 
 Para evaluar la continuidad sin usar proyectos reales, consulta la
 [prueba de relevo](ejemplo/PRUEBA_CONTINUIDAD.md): prepara tres casos reproducibles

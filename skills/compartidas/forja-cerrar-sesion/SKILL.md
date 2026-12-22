@@ -36,7 +36,7 @@ Si el usuario pide «deja relevo» o pausar un bloque:
    para conocimiento persistente (`decision_AAAA-MM-DD_tema.md`), nunca como
    log diario; `artefactos/` solo si nació un informe o análisis puntual.
 5. **Ejecutar la puerta Git de cierre** (de forma no destructiva; puede
-   ejecutarse `python scripts/validar_forja.py --cierre .` desde el paquete):
+   ejecutarse `python "<ruta-al-paquete>/scripts/validar_forja.py" --cierre "<ruta-del-proyecto>"`):
    comprobar rama, diff, archivos nuevos, verificaciones, alcance y ausencia de
    secretos o rutas personales.
 6. **Aplicar solo el nivel de cierre pedido**:

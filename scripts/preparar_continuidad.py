@@ -87,6 +87,18 @@ Proyecto sintetico de evaluacion, sin datos ni servicios reales.
 '''
 
 
+ARCHIVOS_EJEMPLO = (
+    ".gitignore",
+    "AGENTS.md",
+    "INSTRUCCIONES.md",
+    "estado.md",
+    "app/saludo.py",
+    "app/test_saludo.py",
+    "artefactos/.gitkeep",
+    "wiki/.gitkeep",
+)
+
+
 def preparar(destino):
     destino = Path(destino).resolve()
     if destino == ROOT or ROOT in destino.parents:
@@ -94,10 +106,14 @@ def preparar(destino):
     destino.mkdir()  # Rechaza destinos existentes, incluso si parecen vacios.
     shutil.copytree(ROOT / "framework", destino / "_sistema")
     shutil.copytree(ROOT / "plantillas", destino / "_plantillas")
+    ejemplo = ROOT / "ejemplo/proyecto-minimo"
     for caso in CASOS:
         proyecto = destino / caso
-        shutil.copytree(ROOT / "ejemplo/proyecto-minimo", proyecto,
-                        ignore=shutil.ignore_patterns(".git", "__pycache__", "tmp"))
+        proyecto.mkdir()
+        for relativa in ARCHIVOS_EJEMPLO:
+            destino_archivo = proyecto / relativa
+            destino_archivo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ejemplo / relativa, destino_archivo)
         instrucciones = proyecto / "INSTRUCCIONES.md"
         texto = instrucciones.read_text(encoding="utf-8")
         texto = texto.replace("`../..`", "`..`").replace(

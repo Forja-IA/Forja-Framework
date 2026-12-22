@@ -69,9 +69,13 @@ if defined OTRO_DESTINO if exist "%OTRO_DESTINO%" (
 )
 
 if "%LIMPIAR%"=="si" echo Aviso: --limpiar-residuales ya no borra carpetas; requiere revision manual.
-if "%COMPROBAR%"=="no" if not exist "%DESTINO%" (
-    mkdir "%DESTINO%"
+if "%COMPROBAR%"=="no" (
+    call :rechazar_enlace "%DESTINO%"
     if errorlevel 1 goto :fallo
+    if not exist "%DESTINO%" (
+        mkdir "%DESTINO%"
+        if errorlevel 1 goto :fallo
+    )
 )
 
 set /a INSTALADAS=0
@@ -79,10 +83,14 @@ for /D %%S in ("%ORIGEN%\*") do (
     if exist "%%S\SKILL.md" (
         echo Comprobando %%~nxS ...
         if "%COMPROBAR%"=="no" (
+            call :rechazar_enlace "%DESTINO%\%%~nxS"
+            if errorlevel 1 goto :fallo
             if not exist "%DESTINO%\%%~nxS" (
                 mkdir "%DESTINO%\%%~nxS"
                 if errorlevel 1 goto :fallo
             )
+            call :rechazar_enlace "%DESTINO%\%%~nxS\SKILL.md"
+            if errorlevel 1 goto :fallo
             if exist "%DESTINO%\%%~nxS\SKILL.md\" goto :fallo
             copy /Y "%%S\SKILL.md" "%DESTINO%\%%~nxS\SKILL.md" >nul
             if errorlevel 1 goto :fallo
@@ -91,11 +99,15 @@ for /D %%S in ("%ORIGEN%\*") do (
         if errorlevel 1 goto :fallo
         if "%METACODEX%"=="si" (
             if "%COMPROBAR%"=="no" (
+                call :rechazar_enlace "%DESTINO%\%%~nxS\agents"
+                if errorlevel 1 goto :fallo
                 if exist "%DESTINO%\%%~nxS\agents" if not exist "%DESTINO%\%%~nxS\agents\" goto :fallo
                 if not exist "%DESTINO%\%%~nxS\agents\" (
                     mkdir "%DESTINO%\%%~nxS\agents"
                     if errorlevel 1 goto :fallo
                 )
+                call :rechazar_enlace "%DESTINO%\%%~nxS\agents\openai.yaml"
+                if errorlevel 1 goto :fallo
                 if exist "%DESTINO%\%%~nxS\agents\openai.yaml\" goto :fallo
                 copy /Y "%METADATOS%\%%~nxS\agents\openai.yaml" "%DESTINO%\%%~nxS\agents\openai.yaml" >nul
                 if errorlevel 1 goto :fallo
@@ -130,6 +142,18 @@ exit /b 0
 echo Error: copia fallida, archivo ausente o diferente en el destino. No se confirma la instalacion. 1>&2
 echo Puede haber copias parciales. Corrige el fallo y repite; usa --comprobar para verificar sin escribir. 1>&2
 exit /b 1
+
+:rechazar_enlace
+if not exist "%~1" exit /b 0
+set "_ATRIB="
+for %%A in ("%~1") do set "_ATRIB=%%~aA"
+if not defined _ATRIB exit /b 0
+echo %_ATRIB% | findstr /I "l" >nul
+if not errorlevel 1 (
+    echo Error: ruta enlazada no permitida en destino: "%~1" 1>&2
+    exit /b 1
+)
+exit /b 0
 
 :uso_ok
 call :mostrar_uso

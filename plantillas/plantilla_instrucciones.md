@@ -16,6 +16,7 @@ Framework Forja:
 `<ruta-real-al-Framework-Forja>/framework/COMO_FUNCIONA.md`
 
 Actualizar estas rutas si el proyecto se mueve a otra instalación o máquina.
+En un worktree externo, resolver esta ruta desde el checkout principal (`git worktree list --porcelain`, primera entrada).
 
 Proyecto:
 `.`

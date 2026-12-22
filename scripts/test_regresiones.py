@@ -329,11 +329,90 @@ class PuertaCierreTests(unittest.TestCase):
             )
 
     def test_cierre_rechaza_repositorio_git_heredado(self):
-        v.validar_cierre(v.ROOT / "ejemplo/proyecto-minimo")
-        self.assertTrue(
-            any("no tiene repositorio Git propio" in err for err in v.ERRORES),
-            f"Aceptó un repositorio Git heredado: {v.ERRORES}",
-        )
+        with tempfile.TemporaryDirectory(prefix="forja-heredado-") as temporal:
+            padre = Path(temporal) / "repo-padre"
+            padre.mkdir()
+            continuidad.git(padre, "init", "--initial-branch=main", "--template=", "--quiet")
+            sub = padre / "subproyecto"
+            sub.mkdir()
+            for nombre in ("AGENTS.md", "estado.md", "INSTRUCCIONES.md"):
+                shutil.copyfile(v.ROOT / "ejemplo/proyecto-minimo" / nombre, sub / nombre)
+            v.validar_cierre(sub)
+            self.assertTrue(
+                any("no tiene repositorio Git propio" in err for err in v.ERRORES),
+                f"Aceptó un repositorio Git heredado: {v.ERRORES}",
+            )
+
+    def test_cierre_variantes_env_y_borrado_de_sensible(self):
+        with tempfile.TemporaryDirectory(prefix="forja-env-") as temporal:
+            raiz = continuidad.preparar(Path(temporal) / "casos")
+            proyecto = raiz / "relevo-correcto"
+
+            # .env.example no debe bloquear
+            (proyecto / ".env.example").write_text("KEY=\n", encoding="utf-8")
+            v.validar_cierre(proyecto)
+            self.assertEqual(v.ERRORES, [])
+
+            # .env.local si debe bloquear
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            (proyecto / ".env.local").write_text("SECRET=1\n", encoding="utf-8")
+            v.validar_cierre(proyecto)
+            self.assertTrue(
+                any("archivos sensibles" in err for err in v.ERRORES),
+                f"No bloqueó .env.local: {v.ERRORES}",
+            )
+            (proyecto / ".env.local").unlink()
+
+            # Borrar un archivo sensible previamente versionado no debe bloquear
+            (proyecto / "credentials.json").write_text('{"k":"1"}\n', encoding="utf-8")
+            continuidad.git(proyecto, "add", "credentials.json")
+            continuidad.git(proyecto, "commit", "-m", "temp")
+            continuidad.git(proyecto, "rm", "credentials.json")
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertFalse(
+                any("archivos sensibles" in err for err in v.ERRORES),
+                f"Bloqueó la eliminación de credentials.json: {v.ERRORES}",
+            )
+
+    def test_worktree_externo_resuelve_framework_desde_checkout_principal(self):
+        with tempfile.TemporaryDirectory(prefix="forja-wt-") as temporal:
+            base = Path(temporal)
+            raiz = continuidad.preparar(base / "casos")
+            principal = raiz / "relevo-correcto"
+            externo = base / "worktree-externo"
+            continuidad.git(principal, "worktree", "add", "-b", "prueba-wt", str(externo))
+            try:
+                v.validar_cierre(externo)
+                self.assertEqual(v.ERRORES, [], f"Falló --cierre en worktree externo: {v.ERRORES}")
+            finally:
+                continuidad.git(principal, "worktree", "remove", "--force", str(externo))
+
+    def test_proyecto_desde_plantillas_sin_advertencia_falsa_en_agents(self):
+        with tempfile.TemporaryDirectory(prefix="forja-plantillas-") as temporal:
+            proyecto = Path(temporal) / "nuevo"
+            proyecto.mkdir()
+            for carpeta in ("app", "wiki", "artefactos"):
+                (proyecto / carpeta).mkdir()
+                (proyecto / carpeta / ".gitkeep").write_text("", encoding="utf-8")
+            shutil.copyfile(v.ROOT / "plantillas/plantilla_agents.md", proyecto / "AGENTS.md")
+            shutil.copyfile(v.ROOT / "plantillas/plantilla_estado.md", proyecto / "estado.md")
+            instr = (v.ROOT / "plantillas/plantilla_instrucciones.md").read_text(encoding="utf-8")
+            instr = instr.replace(
+                "<ruta-real-al-Framework-Forja>/framework/COMO_FUNCIONA.md",
+                (v.ROOT / "framework/COMO_FUNCIONA.md").as_posix(),
+            )
+            (proyecto / "INSTRUCCIONES.md").write_text(instr, encoding="utf-8")
+            v.validar_proyecto(proyecto)
+            self.assertEqual(v.ERRORES, [])
+            self.assertFalse(
+                any("contenido externo" in aviso for aviso in v.ADVERTENCIAS),
+                f"Advertencia falsa en plantilla_agents.md: {v.ADVERTENCIAS}",
+            )
 
 
 if __name__ == "__main__":

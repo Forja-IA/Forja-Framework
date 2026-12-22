@@ -2,7 +2,8 @@
 
 Fuentes generales revisadas el **2026-12-03**. GPT-6.2 Sol y GPT-6.3 Astra
 contrastados el **2026-12-12**. OpenCode Go revisado el **2026-12-14**.
-Próxima revisión orientativa el **2026-12-18**.
+Claude 5.6 (Sonnet y Opus) contrastados el **2026-12-22**.
+Próxima revisión orientativa el **2027-01-15**.
 Referencia selectiva para desarrollo con agentes, independiente del cliente y
 de las suscripciones de una persona. No pretende enumerar todo el mercado.
 Aplicar junto a la [guía de selección](eleccion_modelos.md).
@@ -34,8 +35,8 @@ resúmenes del posicionamiento del proveedor; las tareas sugeridas son propuesta
 | GPT-6 Astra [O1] | Razonamiento y juicio para flujos complejos | Arquitectura, diagnóstico difícil y coordinación que lo justifique | No elegirlo por rutina para cada edición |
 | GPT-6 Luna [O1] | Extracción, resúmenes y código enfocado de alto volumen | Inventarios, transformaciones y tareas repetibles | Aumentar capacidad si el alcance deja de estar delimitado |
 | Claude Haiku 5.5 [A1] | Clasificación, extracción y enrutamiento con baja latencia | Trabajo repetitivo, inventarios y comprobaciones simples | Su rapidez declarada no prueba calidad suficiente para cualquier tarea |
-| Claude Sonnet 5.5 [A1] | Equilibrio de velocidad y capacidad | Implementación delimitada y revisión con criterio verificable | No atribuirle una especialidad exclusiva en frontend |
-| Claude Opus 5.5 [A1] | Código y conocimiento en tareas agentivas prolongadas | Problemas complejos y coordinación sostenida | Comparar el coste completo de resolver y revisar |
+| Claude Sonnet 5.6 / 5.5 [A1] | Equilibrio de velocidad y capacidad | Implementación delimitada y revisión con criterio verificable | No atribuirle una especialidad exclusiva en frontend |
+| Claude Opus 5.6 / 5.5 [A1] | Código y conocimiento en tareas agentivas prolongadas | Problemas complejos, revisión crítica y coordinación sostenida | Comparar el coste completo de resolver y revisar |
 | Claude Fable 5.2 [A1] | Razonamiento exigente y trabajo de largo alcance | Escalar cuando Opus u otra alternativa suficiente no resuelvan | Verificar acceso a 5.2; no confundirlo con Fable 5.1 |
 | Gemini 4 Neon [G1] | Google lo ofrece para ejecución y planificación en Antigravity, con acceso según plan | Coordinación, análisis con contexto amplio y revisión con capturas si el cliente las entrega | La función Orchestrator de Antigravity y la delegación de T3 tienen controles propios |
 | Gemini 4 Hydrogen [G1] | Google lo posiciona como opción rápida de ejecución en Antigravity | Encargos acotados con resultado fácil de comprobar | Confirmar modelo y herramientas en el cliente |
@@ -46,11 +47,11 @@ resúmenes del posicionamiento del proveedor; las tareas sugeridas son propuesta
 
 Comprobar estos cambios de disponibilidad antes de reutilizar un modelo.
 
-- OpenAI prevé retirar GPT-5.6 Sol y Terra de Codex y ChatGPT Work el **23 de
-  diciembre de 2026**. GPT-5.6 Luna seguirá disponible en esos productos. [O2]
-- Google anunció el **30 de noviembre de 2026** como fecha de retirada en
-  Antigravity de Gemini 4 Argon, Gemini 3.8 Flash, GPT-OSS-120b y Claude 4.6.
-  Comprobar cada ruta por separado. Go aún lista Gemini 4 Argon. [G1] [C3]
+- OpenAI fijó el **23 de diciembre de 2026** para retirar GPT-5.6 Sol y Terra de
+  Codex y ChatGPT Work (GPT-5.6 Luna permanece disponible). [O2]
+- Google retiró el **30 de noviembre de 2026** en Antigravity Gemini 4 Argon,
+  Gemini 3.8 Flash, GPT-OSS-120b y Claude 4.6. Comprobar cada ruta por separado
+  (Go aún lista Gemini 4 Argon). [G1] [C3]
 
 No convertir estas filas en equivalencias exactas entre proveedores ni fijar
 precios API como si fueran consumo de cuota de ChatGPT o Claude. El esfuerzo,
@@ -134,9 +135,9 @@ Si el proyecto permite OpenCode Go, consultar también sus [candidatos por tarea
 | Encargo | Candidatos iniciales | Cuándo ampliar capacidad |
 | --- | --- | --- |
 | Buscar archivos, extraer datos o resumir un ámbito concreto | GPT-6 Luna, Haiku 5.5 o GLM-5.3-Flash | Falta contexto relevante o se repite un error verificable |
-| Implementar una función con pruebas y límites claros | Sol 6.2/6.1, Sonnet 5.5 o Kimi K2.7 Code | El cambio afecta contratos o requiere diagnóstico más profundo |
-| Integrar entregas y coordinar un hito definido | Sol 6.2/6.1, Neon u Opus 5.5, respetando el coordinador acordado | Dependencias o incertidumbre que justifiquen Astra o Fable |
-| Arquitectura, fallo ambiguo o revisión delicada | GPT-6.3 Astra, Opus 5.5, Fable 5.2 o GLM-5.3 | Elegir según evidencia y contexto; el revisor comienza en lectura |
+| Implementar una función con pruebas y límites claros | Sol 6.2/6.1, Sonnet 5.6/5.5 o Kimi K2.7 Code | El cambio afecta contratos o requiere diagnóstico más profundo |
+| Integrar entregas y coordinar un hito definido | Sol 6.2/6.1, Neon u Opus 5.6/5.5, respetando el coordinador acordado | Dependencias o incertidumbre que justifiquen Astra o Fable |
+| Arquitectura, fallo ambiguo o revisión delicada | GPT-6.3 Astra, Opus 5.6/5.5, Fable 5.2 o GLM-5.3 | Elegir según evidencia y contexto; el revisor comienza en lectura |
 | Revisar una interfaz o un resultado visual | Terra 6.1, Gemini 4 Neon, Kimi K3.1 Pro en Go o GLM-5.3-Flash con visión comprobada | Faltan capturas, herramientas o criterios de aceptación |
 | Medir rendimiento | Un candidato de implementación con acceso a mediciones | La medición y la causa determinan la escalada |
 
