@@ -35,6 +35,42 @@ Un worktree separa cambios, no permisos: no es un sandbox de seguridad.
   worktree y declarar cierre pendiente de integración (un hilo terminado en el
   cliente no prueba la integración).
 
+## Orquestación proporcional
+
+El coordinador elige la forma de trabajo que reduzca el coste total de
+resolver y verificar el encargo. Contar también la lectura de contexto,
+mensajes entre agentes, reintentos e integración.
+
+| Encargo | Forma de trabajo inicial |
+| --- | --- |
+| Ajuste pequeño o pasos estrechamente dependientes | Resolver directamente con el coordinador |
+| Bloque especializado que puede entregarse y verificarse por separado | Un auxiliar autorizado |
+| Varios bloques independientes, con ámbitos disjuntos | Pocos auxiliares en paralelo, normalmente dos o tres como máximo inicial |
+| Diseño incierto, decisión difícil de revertir o revisión importante | Un especialista o revisor con pregunta y ámbito concretos |
+
+- Antes de delegar, identificar qué aporta el auxiliar (especialización,
+  contexto separado, cobertura o reducción de tiempo) y cómo comprobar su
+  entrega. Ampliar el equipo cuando haya un beneficio concreto y capacidad
+  de integrar sus resultados. Los roles permanentes son opciones disponibles.
+- Cada auxiliar recibe un bloque de trabajo completo, criterio de aceptación,
+  dependencias, rutas de contexto y límites de escritura. Agrupar cambios
+  relacionados en un solo encargo y aprovechar las exploraciones y pruebas
+  que ya aportaron evidencia. Consultar archivos adicionales según necesidad.
+- Usar búsquedas, comprobaciones Git, pruebas y otras herramientas
+  deterministas para hechos que puedan resolver directamente. El coordinador
+  contrasta las entregas contra esas evidencias, con revisión semántica y
+  humana cuando el riesgo lo requiera.
+- Pedir una entrega breve con cambios o hallazgos, evidencia, pruebas y
+  bloqueos. Consultar diffs y registros completos cuando haya incertidumbre.
+  Limitar los mensajes de seguimiento a dependencias, decisiones, bloqueos
+  y entregas. Evitar rondas de coordinación que no produzcan avance.
+- Mantener los criterios de aceptación y las comprobaciones del proyecto.
+  Cerrar el encargo cuando estén satisfechos y acotar los reintentos según
+  el riesgo. Escalar si falta una capacidad o prueba concreta.
+
+Para escoger modelo, esfuerzo y medir el coste total, consultar la
+[guía de elección](../docs/eleccion_modelos.md).
+
 ## Elección de agentes, modelos y cuentas
 
 - Consultar las capacidades reales del cliente (por ejemplo
@@ -50,9 +86,10 @@ Un worktree separa cambios, no permisos: no es un sandbox de seguridad.
 Cuando un proyecto autorice delegación recurrente, puede reutilizar un hilo por
 especialidad. Mantener un único registro del equipo (función, alcance, perfil e
 ID de hilo) en `INSTRUCCIONES.md` o `wiki/`. Antes de reutilizar un hilo,
-comprobar su último encargo y entregas pendientes. Para revisiones que exijan
-independencia, usar un revisor distinto del autor en solo lectura (hilo nuevo
-si hace falta contexto limpio).
+comprobar su último encargo, entregas pendientes y vigencia del contexto. Un
+hilo limpio con un relevo breve puede convenir si el anterior acumula mucho
+contexto irrelevante. Para revisiones que exijan independencia, usar un revisor
+distinto del autor en solo lectura (hilo nuevo si hace falta contexto limpio).
 
 ## Revisión previa de diseño
 

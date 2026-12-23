@@ -58,6 +58,16 @@ exactos de instancia y modelo.
   comparar opciones equivalentes. No versionar credenciales ni inventarios
   personales en este paquete.
 
+Aplicar la [orquestación proporcional](../framework/coordinacion_y_worktrees.md#orquestación-proporcional)
+antes de activar hilos auxiliares. Revisar los encargos activos y sus entregas
+con las herramientas de lectura de T3 o el panel de subagentes cuando exista.
+Reutilizar un hilo adecuado si está libre y tiene contexto vigente. Enviar el
+bloque asignado y las referencias necesarias, y esperar al resultado o a un
+bloqueo accionable antes de volver a consultar. Usar los mecanismos de espera
+del cliente cuando estén disponibles. Verificar los cambios con Git y las
+pruebas pertinentes. La [guía de elección](eleccion_modelos.md#aprender-con-trabajo-real)
+describe cómo medir la eficiencia total cuando T3 ofrece datos de consumo.
+
 ## Probar continuidad con casos sintéticos
 
 Para evaluar relevos en T3 sin tocar proyectos reales:

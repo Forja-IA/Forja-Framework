@@ -9,13 +9,15 @@ fijan esos permisos. No requiere Engine ni una skill adicional.
 1. Concretar el resultado, las restricciones y cómo verificarlo. Separar ideas
    exploratorias de cambios acordados; conservar las decisiones duraderas en
    las instrucciones o wiki, sin esperar al cierre.
-2. Consultar el catálogo del cliente: instancia de cuenta, modelo exacto,
+2. Elegir ejecución directa o delegación con el criterio de
+   [orquestación proporcional](../framework/coordinacion_y_worktrees.md#orquestación-proporcional).
+3. Consultar el catálogo del cliente: instancia de cuenta, modelo exacto,
    herramientas, opciones y disponibilidad. Un modelo listado puede carecer de
    acceso o cuota. Si no se puede comprobar, indicarlo; no inventar IDs.
-3. Descartar cuentas no autorizadas y proveedores incompatibles con los datos.
+4. Descartar cuentas no autorizadas y proveedores incompatibles con los datos.
    Verificar identidad y perfil; el nombre «personal» no acredita la cuenta.
    No enviar información privada a otro proveedor solo porque sea gratuito.
-4. Elegir el modelo suficiente y un esfuerzo proporcional al encargo.
+5. Elegir el modelo suficiente y un esfuerzo proporcional al encargo.
    Considerar latencia, contexto, correcciones e integración además de tokens.
    Modelos del mismo proveedor pueden compartir cuota; delegar no la multiplica.
    Una suscripción intermediaria puede tener límites por modelo. Consultar la
@@ -78,9 +80,11 @@ físico y requisitos del producto cuando afecten al encargo. El auxiliar comprue
 ruta y base antes de escribir. Solo lectura puede compartir carpeta; escritores
 simultáneos usan worktrees y ámbitos disjuntos según el framework.
 
-El coordinador hace directamente ajustes mínimos si delegarlos cuesta más que
-resolverlos. Para tareas separables, empezar con pocos auxiliares; aumentar solo
-si existe trabajo independiente y capacidad para revisar sus entregas.
+Usar referencias a rutas, secciones y líneas para trasladar evidencia y
+decisiones vigentes. Acotar las salidas de búsquedas y pruebas al resultado
+necesario para decidir. Conservar los detalles en su fuente para que puedan
+consultarse cuando una comprobación los requiera.
+
 No duplicar una implementación para comparar modelos ni delegar recursivamente
 sin permiso. Mantener un único turno para recursos pesados compartidos.
 
@@ -103,6 +107,11 @@ ya no puede escribir, reconstruir lo comprobable y declarar los huecos.
 
 Registrar solo experiencia que cambie una elección: tarea, modelo/cuenta,
 resultado, correcciones necesarias, tiempo o uso si se conocen y límites.
+Cuando el cliente lo permita, comparar el consumo total del coordinador y sus
+auxiliares, incluyendo contexto, razonamiento, reintentos y revisión. Medir
+aciertos en las pruebas, defectos encontrados o introducidos y tiempo hasta la
+entrega verificada. Sumar los tokens y el coste solo si son comparables y están
+disponibles. Si solo hay porcentajes de cuota, registrarlos como tales.
 Usar una nota breve en la documentación existente; el estado actual sigue en
 `estado.md`. No crear un ranking, telemetría ni un informe por cada subtarea.
 
@@ -111,3 +120,28 @@ Revisarlo cuando cambien proveedores o haya fallos repetidos. La salida final
 sigue distinguiendo implementado, integrado, verificado y aceptado.
 
 Para T3, consultar [la integración del cliente](integracion_t3.md#elegir-modelos-y-cuentas).
+
+## Evidencia para la orquestación proporcional
+
+- OpenAI propone comenzar con un agente capaz y dividir el trabajo cuando hay
+  bloques independientes que necesitan herramientas o contexto distintos.
+  Su guía señala que lanzar más agentes puede aumentar consumo.
+  [Guía práctica](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/) · [Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent).
+- En su sistema de investigación, Anthropic observó un consumo de tokens
+  aproximadamente 15 veces superior al de conversaciones ordinarias al usar
+  equipos de agentes. Es un resultado de esa configuración y esas tareas,
+  con mejores resultados en búsquedas complejas. Sus agentes devuelven al
+  coordinador una síntesis del contexto explorado.
+  [Sistema de investigación](https://www.anthropic.com/research/multi-agent-research-system) · [Context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents).
+- Google Research evaluó la coordinación de equipos y encontró que su utilidad
+  depende de la independencia de los bloques y de la dificultad de integrar
+  sus resultados. En su benchmark de planificación secuencial, el rendimiento
+  relativo cayó entre el 39 y el 70 % para las variantes multiagente evaluadas.
+  [Estudio de escalado](https://arxiv.org/abs/2512.08296).
+- El informe de Anthropic sobre equipos desplegados documenta un caso en que
+  las comunicaciones y trámites añadidos por los agentes acabaron ralentizando
+  las tareas. Conviene medir entregas verificadas y controlar el crecimiento
+  de reglas y mensajes. [Evidence from scaling agents](https://www.anthropic.com/institute/scaling-agents).
+
+Estas observaciones orientan los criterios de Forja. El ahorro efectivo y la
+calidad del resultado deben medirse en los proyectos y clientes que los utilizan.
