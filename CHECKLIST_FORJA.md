@@ -27,7 +27,7 @@ Las cuatro primeras secciones aplican a proyectos; la última solo al paquete.
 - [ ] Si hubo trabajo paralelo, consolidar `estado.md` desde un único coordinador sin cancelar auxiliares activos.
 - [ ] Actualizar `wiki/` solo con conocimiento persistente y `artefactos/` solo con documentos puntuales.
 - [ ] Ejecutar la puerta Git de cierre (`python scripts/validar_forja.py --cierre <proyecto>`).
-- [ ] Aplicar solo el nivel pedido: `Cierre normal`, `Cerrar y guardar hito` (commit) o `Cerrar y publicar` (commit + push).
+- [ ] Aplicar el nivel autorizado (`Cierre normal`, `Cerrar y guardar hito` o `Cerrar y publicar`, respetando la política efectiva de `--cierre`).
 
 ## Señales de alerta
 

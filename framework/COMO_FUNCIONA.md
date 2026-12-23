@@ -116,7 +116,9 @@ Git responde «qué cambió»; `wiki/` responde «qué debemos seguir sabiendo»
 Usar `.git/` dentro de cada proyecto (nunca en la raíz contenedora ni backups
 manuales `.bak`). Sin confirmación explícita, no ejecutar `commit`, `push`,
 `reset`, `rebase`, `clean`, `checkout` destructivo, borrado de ramas ni cambios
-de rama con trabajo sin guardar.
+de rama con trabajo sin guardar. La política local `forja.cierre` fijada por el
+propietario en `.git/config` cuenta como confirmación explícita únicamente para
+el cierre (respetando la política efectiva de `--cierre`).
 
 ## Seguridad y permisos
 

@@ -450,18 +450,60 @@ class PuertaCierreTests(unittest.TestCase):
             self.assertTrue(any("Política efectiva de cierre: commit (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
             self.assertTrue(any("forja.cierreRemoto" in aviso for aviso in v.ADVERTENCIAS))
 
-            # Con forja.cierreRemoto coincidente -> efectiva commit-push
+            # Con forja.cierreRemoto coincidente + línea real de plantilla (personal / privado con texto de ayuda) -> efectiva commit-push
             v.ERRORES.clear()
             v.ADVERTENCIAS.clear()
             v.RESUMEN_CIERRE.clear()
+            instr = (proyecto / "INSTRUCCIONES.md").read_text(encoding="utf-8")
+            instr += "\n- **Ámbito y visibilidad (informativo):** `personal / privado` *(ajustar a `trabajo`, `público` o `solo local` si cambia).*\n"
+            (proyecto / "INSTRUCCIONES.md").write_text(instr, encoding="utf-8")
             continuidad.git(proyecto, "config", "--local", "forja.cierreRemoto", url_remoto)
             v.validar_cierre(proyecto)
             self.assertTrue(any("Política efectiva de cierre: commit-push (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
+
+            # Visibilidad pública sin forja.cierrePublico=true -> degrada a commit
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            (proyecto / "INSTRUCCIONES.md").write_text(
+                instr.replace("`personal / privado`", "`personal / público`"),
+                encoding="utf-8",
+            )
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: commit (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("forja.cierrePublico=true" in aviso for aviso in v.ADVERTENCIAS))
+
+            # Con forja.cierrePublico=true -> permite commit-push
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "config", "--local", "forja.cierrePublico", "true")
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: commit-push (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
+
+            # URL con credenciales embebidas -> degrada a commit sin imprimir el secreto
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "remote", "set-url", "origin", "https://user:supersecret@example.com/repo.git")
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: commit (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("credenciales embebidas" in aviso for aviso in v.ADVERTENCIAS))
+            self.assertFalse(any("supersecret" in aviso for aviso in v.ADVERTENCIAS))
+
+            # HEAD separado -> degrada a manual
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "checkout", "--detach", "--quiet")
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: manual (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
 
             # Valor desconocido -> degrada a manual con aviso
             v.ERRORES.clear()
             v.ADVERTENCIAS.clear()
             v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "checkout", "main", "--quiet")
             continuidad.git(proyecto, "config", "--local", "forja.cierre", "invalido")
             v.validar_cierre(proyecto)
             self.assertTrue(any("Política efectiva de cierre: manual" in linea for linea in v.RESUMEN_CIERRE))

@@ -1179,7 +1179,7 @@ def validar_cierre(proyecto: Path) -> None:
     instr_path = proyecto / "INSTRUCCIONES.md"
     if instr_path.is_file():
         vis_match = re.search(
-            r"[ÁA]mbito y visibilidad[^:\n]*:\s*([^\n]+)",
+            r"[ÁA]mbito y visibilidad[^:\n]*:\s*\*?\*?\s*`([^`\n]+)`",
             leer(instr_path),
             re.IGNORECASE,
         )
@@ -1188,7 +1188,14 @@ def validar_cierre(proyecto: Path) -> None:
             visibilidad_local = "solo local" in vis_texto
             visibilidad_publica = "público" in vis_texto or "publico" in vis_texto
 
-    if politica_config == "commit-push":
+    if rama in {"(detached)", "(desconocida)"} and politica_efectiva != "manual":
+        politica_efectiva = "manual"
+        advertir(
+            False,
+            "HEAD separado o rama desconocida; se degrada la política efectiva a 'manual'",
+        )
+
+    if politica_efectiva == "commit-push":
         if visibilidad_local:
             politica_efectiva = "commit"
             advertir(
@@ -1229,17 +1236,27 @@ def validar_cierre(proyecto: Path) -> None:
                         False,
                         f"El remoto '{remoto_push}' tiene {len(urls_push)} destinos de push; se degrada la política efectiva a 'commit'",
                     )
+                elif re.search(r"://[^/@\s]+@", urls_push[0]):
+                    politica_efectiva = "commit"
+                    advertir(
+                        False,
+                        "La URL de push contiene credenciales embebidas; retíralas y usa el gestor de credenciales antes de activar push automático (degradado a 'commit')",
+                    )
                 elif not remoto_confirmado or urls_push[0] != remoto_confirmado:
                     politica_efectiva = "commit"
                     advertir(
                         False,
-                        "El destino efectivo de push no coincide con git config --local forja.cierreRemoto (o falta); se degrada a 'commit'. Reconfirma con: git config --local forja.cierreRemoto \"$(git remote get-url --push <remoto>)\"",
+                        "El destino efectivo de push no coincide con git config --local forja.cierreRemoto (o falta); se degrada a 'commit'",
                     )
         if visibilidad_publica and politica_efectiva == "commit-push":
-            advertir(
-                False,
-                "INSTRUCCIONES.md declara visibilidad pública con forja.cierre=commit-push; confirmar que el push automático es intencionado",
-            )
+            pub_res = _git(proyecto, "config", "--local", "--get", "forja.cierrePublico")
+            pub_ok = pub_res is not None and pub_res.returncode == 0 and pub_res.stdout.strip().lower() == "true"
+            if not pub_ok:
+                politica_efectiva = "commit"
+                advertir(
+                    False,
+                    "INSTRUCCIONES.md declara visibilidad pública; se degrada a 'commit' hasta confirmar explícitamente el push automático en repositorio público (forja.cierrePublico=true)",
+                )
 
     RESUMEN_CIERRE.extend(
         [

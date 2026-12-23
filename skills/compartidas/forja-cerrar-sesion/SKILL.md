@@ -53,11 +53,15 @@ Si el usuario pide «deja relevo» o pausar un bloque:
 
 Sin `forja.cierre` configurado en `.git/config` local, decir «cierra sesión»,
 «guarda el estado» o «actualiza todo» **no autoriza por sí solo commit ni push**.
-Si falta `forja.cierre` o `--cierre` degradó la política por faltar/cambiar
-`forja.cierreRemoto`, preguntar al usuario en lenguaje sencillo (sin pedirle
-comandos) si quiere activar o reconfirmar el guardado automático; si dice que
-sí, **el agente ejecuta** `git config --local forja.cierre` y
-`git config --local forja.cierreRemoto` con la URL push efectiva del remoto.
+Si falta `forja.cierre` o `--cierre` degradó la política (falta upstream,
+falta/cambió `forja.cierreRemoto` o cambió a público), preguntar al usuario en
+lenguaje sencillo —mostrando la URL sin credenciales, rama y si es público o
+privado— si quiere activar o reconfirmar el cierre automático:
+- si dice que **sí**, el agente configura `git config --local forja.cierre` (y
+  `forja.cierreRemoto` / `forja.cierrePublico` si aplica, o `git push -u` en el
+  primer push; nunca guardar URLs con credenciales embebidas);
+- si dice que **no**, guardar `git config --local forja.cierre manual` para no
+  repetir la pregunta en cada cierre.
 Una verificación fallida, un alcance dudoso, falta o cambio de remoto, o datos
 sensibles bloquean publicar. Si el proyecto aún no tiene `.git/`, avisarlo
 visiblemente; si cambia de privado a público, revisar `forja.cierre`. Si queda
