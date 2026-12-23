@@ -41,7 +41,7 @@ Archivo o comando principal:
 - **Ámbito y visibilidad (informativo):** `personal / privado` *(ajustar a `trabajo`, `público` o `solo local` si cambia; al pasar a público revisar `forja.cierre`).*
 - **Comunicación:** español claro, ejemplos prácticos y efecto concreto de cada cambio (ajustar al destinatario si aplica).
 - **Cuentas autorizadas:** usar solo cuentas personales/autorizadas en el cliente; nunca cambiar a cuenta de empresa ni activar consumo adicional sin permiso explícito.
-- **Orquestación proporcional:** resolver directo en cambios pequeños; se autoriza delegar en hasta 2 auxiliares independientes (solo lectura en revisiones; worktrees y ámbitos separados si escriben).
+- **Orquestación proporcional:** resolver directo en cambios pequeños; se autoriza delegación proporcional a auxiliares independientes (2–3 como referencia inicial; ampliar solo si hay bloques disjuntos y capacidad para revisarlos e integrarlos; solo lectura en revisiones y worktrees separados si escriben).
 
 ## Verificación
 
