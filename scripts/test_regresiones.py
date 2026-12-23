@@ -422,7 +422,7 @@ class PuertaCierreTests(unittest.TestCase):
             # Sin forja.cierre -> defecto manual y aviso sin remoto
             v.validar_cierre(proyecto)
             self.assertEqual(v.ERRORES, [])
-            self.assertTrue(any("forja.cierre): manual" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("Política efectiva de cierre: manual" in linea for linea in v.RESUMEN_CIERRE))
             self.assertTrue(any("no tiene remoto" in aviso for aviso in v.ADVERTENCIAS))
 
             # Con forja.cierre=commit
@@ -431,7 +431,32 @@ class PuertaCierreTests(unittest.TestCase):
             v.RESUMEN_CIERRE.clear()
             continuidad.git(proyecto, "config", "--local", "forja.cierre", "commit")
             v.validar_cierre(proyecto)
-            self.assertTrue(any("forja.cierre): commit" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("Política efectiva de cierre: commit" in linea for linea in v.RESUMEN_CIERRE))
+
+            # Con forja.cierre=commit-push + remoto confirmado vs remoto cambiado
+            remoto_dir = Path(temporal) / "remoto.git"
+            remoto_dir.mkdir()
+            continuidad.git(remoto_dir, "init", "--bare", "--quiet")
+            url_remoto = str(remoto_dir)
+            continuidad.git(proyecto, "remote", "add", "origin", url_remoto)
+            continuidad.git(proyecto, "config", "--local", "branch.main.remote", "origin")
+            continuidad.git(proyecto, "config", "--local", "forja.cierre", "commit-push")
+
+            # Sin forja.cierreRemoto -> degrada a commit
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: commit (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("forja.cierreRemoto" in aviso for aviso in v.ADVERTENCIAS))
+
+            # Con forja.cierreRemoto coincidente -> efectiva commit-push
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "config", "--local", "forja.cierreRemoto", url_remoto)
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Política efectiva de cierre: commit-push (configurada: commit-push)" in linea for linea in v.RESUMEN_CIERRE))
 
             # Valor desconocido -> degrada a manual con aviso
             v.ERRORES.clear()
@@ -439,7 +464,7 @@ class PuertaCierreTests(unittest.TestCase):
             v.RESUMEN_CIERRE.clear()
             continuidad.git(proyecto, "config", "--local", "forja.cierre", "invalido")
             v.validar_cierre(proyecto)
-            self.assertTrue(any("forja.cierre): manual" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("Política efectiva de cierre: manual" in linea for linea in v.RESUMEN_CIERRE))
             self.assertTrue(any("Valor desconocido" in aviso for aviso in v.ADVERTENCIAS))
 
 

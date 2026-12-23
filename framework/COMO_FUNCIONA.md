@@ -104,8 +104,10 @@ Un permiso recordado en el chat no sustituye la política vigente.
 
 Una petición genérica de cerrar o actualizar no autoriza commit ni push, salvo
 que el propietario haya fijado localmente `git config --local forja.cierre`
-(`commit` o `commit-push`, nunca versionado ni heredado al clonar) y pasen las
-pruebas y `--cierre` (rama actual, remoto confirmado y nunca `--force`). Una
+(`commit` o `commit-push` junto con `forja.cierreRemoto`, nunca versionados ni
+heredados al clonar) y la política efectiva devuelta por `--cierre` y las
+pruebas pasen (rama actual, destino verificado y nunca `--force`). Si cambia el
+remoto o la visibilidad (privado a público), reconfirmar la política. Una
 verificación fallida, un alcance dudoso o un dato sensible bloquean publicar.
 
 ## Git

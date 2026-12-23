@@ -1149,16 +1149,17 @@ def validar_cierre(proyecto: Path) -> None:
         else ""
     )
     if not valor_politica:
-        politica_cierre = "manual"
+        politica_config = "manual"
     elif valor_politica in {"manual", "commit", "commit-push"}:
-        politica_cierre = valor_politica
+        politica_config = valor_politica
     else:
-        politica_cierre = "manual"
+        politica_config = "manual"
         advertir(
             False,
             f"Valor desconocido en git config --local forja.cierre ({valor_politica!r}); se aplica 'manual'",
         )
 
+    politica_efectiva = politica_config
     remotos_res = _git(proyecto, "remote")
     remotos = [r.strip() for r in remotos_res.stdout.splitlines() if r.strip()] if remotos_res and remotos_res.returncode == 0 else []
     advertir(bool(remotos), "El repositorio no tiene remoto configurado (sin copia externa)")
@@ -1172,18 +1173,80 @@ def validar_cierre(proyecto: Path) -> None:
                 sin_subir == 0,
                 f"Hay {sin_subir} commit(s) local(es) sin subir al remoto",
             )
-    if politica_cierre == "commit-push" and not remotos:
-        advertir(
-            False,
-            "forja.cierre=commit-push requiere un remoto configurado; hasta entonces se limita a commit local o manual",
+
+    visibilidad_local = False
+    visibilidad_publica = False
+    instr_path = proyecto / "INSTRUCCIONES.md"
+    if instr_path.is_file():
+        vis_match = re.search(
+            r"[ÁA]mbito y visibilidad[^:\n]*:\s*([^\n]+)",
+            leer(instr_path),
+            re.IGNORECASE,
         )
+        if vis_match:
+            vis_texto = vis_match.group(1).lower()
+            visibilidad_local = "solo local" in vis_texto
+            visibilidad_publica = "público" in vis_texto or "publico" in vis_texto
+
+    if politica_config == "commit-push":
+        if visibilidad_local:
+            politica_efectiva = "commit"
+            advertir(
+                False,
+                "INSTRUCCIONES.md declara 'solo local'; se degrada la política efectiva a 'commit'",
+            )
+        elif not remotos:
+            politica_efectiva = "commit"
+            advertir(
+                False,
+                "forja.cierre=commit-push requiere un remoto configurado; se degrada la política efectiva a 'commit'",
+            )
+        else:
+            remoto_push = ""
+            for clave in (f"branch.{rama}.pushRemote", "remote.pushDefault", f"branch.{rama}.remote"):
+                res_cfg = _git(proyecto, "config", "--get", clave)
+                if res_cfg is not None and res_cfg.returncode == 0 and res_cfg.stdout.strip():
+                    remoto_push = res_cfg.stdout.strip()
+                    break
+            if not remoto_push:
+                politica_efectiva = "commit"
+                advertir(
+                    False,
+                    f"La rama '{rama}' no tiene upstream ni pushRemote configurado; se degrada la política efectiva a 'commit'",
+                )
+            else:
+                urls_res = _git(proyecto, "remote", "get-url", "--push", "--all", remoto_push)
+                urls_push = [u.strip() for u in urls_res.stdout.splitlines() if u.strip()] if urls_res and urls_res.returncode == 0 else []
+                remoto_confirmado_res = _git(proyecto, "config", "--local", "--get", "forja.cierreRemoto")
+                remoto_confirmado = (
+                    remoto_confirmado_res.stdout.strip()
+                    if remoto_confirmado_res is not None and remoto_confirmado_res.returncode == 0
+                    else ""
+                )
+                if len(urls_push) != 1:
+                    politica_efectiva = "commit"
+                    advertir(
+                        False,
+                        f"El remoto '{remoto_push}' tiene {len(urls_push)} destinos de push; se degrada la política efectiva a 'commit'",
+                    )
+                elif not remoto_confirmado or urls_push[0] != remoto_confirmado:
+                    politica_efectiva = "commit"
+                    advertir(
+                        False,
+                        "El destino efectivo de push no coincide con git config --local forja.cierreRemoto (o falta); se degrada a 'commit'. Reconfirma con: git config --local forja.cierreRemoto \"$(git remote get-url --push <remoto>)\"",
+                    )
+        if visibilidad_publica and politica_efectiva == "commit-push":
+            advertir(
+                False,
+                "INSTRUCCIONES.md declara visibilidad pública con forja.cierre=commit-push; confirmar que el push automático es intencionado",
+            )
 
     RESUMEN_CIERRE.extend(
         [
             f"Rama: {rama} | HEAD: {(head or '(sin commits)')[:12]} | Worktree enlazado: {'sí' if es_worktree else 'no'}",
             f"Cambios pendientes: {len(preparados)} en staging, {len(modificados)} modificados, {len(sin_rastrear)} sin rastrear, {len(conflictos)} conflictos",
             f"estado.md actualizado en cambios locales: {'sí' if estado_tocado else 'no'}",
-            f"Política local de cierre (git config forja.cierre): {politica_cierre}"
+            f"Política efectiva de cierre: {politica_efectiva} (configurada: {politica_config})"
             + (f" | Remotos: {', '.join(remotos)}" if remotos else " | Remotos: ninguno"),
         ]
     )

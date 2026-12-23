@@ -39,22 +39,24 @@ Si el usuario pide «deja relevo» o pausar un bloque:
    ejecutarse `python "<ruta-al-paquete>/scripts/validar_forja.py" --cierre "<ruta-del-proyecto>"`):
    comprobar rama, diff, archivos nuevos, verificaciones, alcance y ausencia de
    secretos o rutas personales.
-6. **Aplicar el nivel de cierre autorizado**:
-   - `Cierre normal`: actualizar el relevo y recomendar siguiente paso (sin
-     commit ni push).
-   - `Cerrar y guardar hito`: crear commit si el usuario lo pide expresamente
-     (o si `git config --local forja.cierre` es `commit`) y la puerta Git y las
-     pruebas pasan.
-   - `Cerrar y publicar`: hacer commit y push a la rama actual del remoto
-     confirmado (nunca `--force`) si el usuario pide ambos (o si
-     `git config --local forja.cierre` es `commit-push`) y todo pasa.
+6. **Aplicar la política efectiva de cierre**:
+   - Obedecer la **política efectiva** que devuelve `validar_forja.py --cierre`
+     (sin modificar `.git/config` por cuenta propia).
+   - `Cierre normal` (`manual`): actualizar el relevo y recomendar siguiente
+     paso (sin commit ni push).
+   - `Cerrar y guardar hito` (`commit`): crear commit si el usuario lo pide
+     expresamente o la política efectiva es `commit`, y pasan las pruebas y
+     `--cierre`.
+   - `Cerrar y publicar` (`commit-push`): hacer commit y push a la rama actual
+     del remoto verificado (nunca `--force`) si el usuario pide ambos o la
+     política efectiva es `commit-push`, y todo pasa.
 
 Sin `forja.cierre` configurado en `.git/config` local, decir «cierra sesión»,
 «guarda el estado» o «actualiza todo» **no autoriza por sí solo commit ni push**.
-Una verificación fallida, un alcance dudoso, falta de remoto o datos sensibles
-bloquean publicar. Si el proyecto aún no tiene `.git/`, avisarlo visiblemente.
-Si queda integración de worktree pendiente, conservar el worktree y declararlo
-explícitamente.
+Una verificación fallida, un alcance dudoso, falta o cambio de remoto, o datos
+sensibles bloquean publicar. Si el proyecto aún no tiene `.git/`, avisarlo
+visiblemente; si cambia de privado a público, revisar `forja.cierre`. Si queda
+integración de worktree pendiente, conservar el worktree y declararlo.
 
 ## Resumen final
 

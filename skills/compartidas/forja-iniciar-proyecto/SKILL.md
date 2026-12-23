@@ -39,11 +39,15 @@ confirmación explícita.
    - Si el usuario ya dio objetivo, verificación o criterio de organización,
      anotarlos; si no, dejarlos pendientes sin inventar arquitectura.
    - Dejar `estado.md` breve (< 50 líneas) listo para el primer bloque.
-5. **Git y política local (solo con confirmación)**: no ejecutar `git init` ni
-   commits sin confirmación explícita, pero **ofrecerlo desde el primer cierre**
-   junto con `.gitignore` (`app/tmp/`) y la política local de cierre
-   (`git config --local forja.cierre manual|commit|commit-push`) para evitar
-   trabajar semanas sin historial ni copia externa.
+5. **Git, ámbito y política local (una pregunta con valores por defecto)**:
+   antes de cerrar la creación, confirmar en una sola pregunta:
+   - ámbito y visibilidad (`personal / privado` por defecto, o `trabajo` /
+     `público` / `solo local`) para dejarlo en `INSTRUCCIONES.md`;
+   - si inicializar Git ahora (`git init` + `.gitignore` con `app/tmp/`);
+   - política local en `.git/config` (`forja.cierre`: `manual` o `commit` sin
+     remoto; `commit-push` junto con `forja.cierreRemoto <url-push>` solo
+     cuando ya exista un remoto privado confirmado).
+   No ejecutar `git init` ni commits sin esa confirmación.
 
 ## Respuesta
 
