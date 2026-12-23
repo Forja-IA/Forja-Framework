@@ -38,8 +38,9 @@ Archivo o comando principal:
 ## Reglas propias del proyecto
 
 - Solo reglas específicas de este proyecto que no existan en el framework.
-- Preferencias de comunicación del destinatario, si aplican.
-- Coordinación, delegación y perfiles/cuentas autorizados, si aplican (sin credenciales).
+- **Comunicación:** español claro, ejemplos prácticos y efecto concreto de cada cambio (ajustar al destinatario si aplica).
+- **Cuentas autorizadas:** usar solo cuentas personales/autorizadas en el cliente; nunca cambiar a cuenta de empresa ni activar consumo adicional sin permiso explícito.
+- **Orquestación proporcional:** resolver directo en cambios pequeños; se autoriza delegar en hasta 2 auxiliares independientes (solo lectura en revisiones; worktrees y ámbitos separados si escriben).
 
 ## Verificación
 
