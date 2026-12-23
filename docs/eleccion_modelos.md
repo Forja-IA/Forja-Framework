@@ -63,17 +63,18 @@ Ultra o Ultracode pueden implicar delegación adicional y conservan sus permisos
 
 ## Encargo mínimo
 
+Campos base (siempre):
+
 ```text
 Objetivo y criterio de éxito:
-Cuenta/instancia, modelo y esfuerzo (opciones comprobadas):
-Motivo breve de la elección:
-Carpeta/worktree, rama y base esperadas:
-Relevo vigente si está en otro worktree (ruta y sección o ID):
-Archivos de contexto y decisiones que debes respetar:
-Ámbito de escritura y exclusiones:
+Contexto (rutas, secciones o decisiones que debes respetar):
+Límites (solo lectura o ámbito de escritura y exclusiones):
 Verificación y entrega esperadas:
-Límite de intentos o condición para devolver un bloqueo:
 ```
+
+Añadir solo cuando haya escritura en otro worktree o cambio de proveedor/modelo:
+cuenta/instancia, modelo y esfuerzo comprobados, carpeta/worktree, rama/base y
+ruta exacta al `estado.md` vigente.
 
 Enviar el contexto necesario, no todo el historial. Incluir usuarios, entorno
 físico y requisitos del producto cuando afecten al encargo. El auxiliar comprueba
@@ -105,15 +106,13 @@ ya no puede escribir, reconstruir lo comprobable y declarar los huecos.
 
 ## Aprender con trabajo real
 
-Registrar solo experiencia que cambie una elección: tarea, modelo/cuenta,
-resultado, correcciones necesarias, tiempo o uso si se conocen y límites.
-Cuando el cliente lo permita, comparar el consumo total del coordinador y sus
-auxiliares, incluyendo contexto, razonamiento, reintentos y revisión. Medir
-aciertos en las pruebas, defectos encontrados o introducidos y tiempo hasta la
-entrega verificada. Sumar los tokens y el coste solo si son comparables y están
-disponibles. Si solo hay porcentajes de cuota, registrarlos como tales.
-Usar una nota breve en la documentación existente; el estado actual sigue en
-`estado.md`. No crear un ranking, telemetría ni un informe por cada subtarea.
+Solo al cerrar una tanda con varios auxiliares, o si hubo retrabajo relevante,
+anotar una línea en la documentación existente (el estado actual sigue en
+`estado.md`): forma de trabajo, resultado verificado, correcciones necesarias y
+tiempo o consumo agregado del cliente si está disponible (sin sumar dos veces
+subagentes ya incluidos en el total). No afirmar ahorro sin una referencia
+comparable ni crear rankings, telemetría o informes por subtarea. Si dos tandas
+comparables no mejoran al trabajo directo, volver a este.
 
 El catálogo local es una instantánea, no autoridad sobre permisos o acceso.
 Revisarlo cuando cambien proveedores o haya fallos repetidos. La salida final
@@ -121,27 +120,12 @@ sigue distinguiendo implementado, integrado, verificado y aceptado.
 
 Para T3, consultar [la integración del cliente](integracion_t3.md#elegir-modelos-y-cuentas).
 
-## Evidencia para la orquestación proporcional
+## Referencias de orquestación proporcional
 
-- OpenAI propone comenzar con un agente capaz y dividir el trabajo cuando hay
-  bloques independientes que necesitan herramientas o contexto distintos.
-  Su guía señala que lanzar más agentes puede aumentar consumo.
-  [Guía práctica](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/) · [Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent).
-- En su sistema de investigación, Anthropic observó un consumo de tokens
-  aproximadamente 15 veces superior al de conversaciones ordinarias al usar
-  equipos de agentes. Es un resultado de esa configuración y esas tareas,
-  con mejores resultados en búsquedas complejas. Sus agentes devuelven al
-  coordinador una síntesis del contexto explorado.
-  [Sistema de investigación](https://www.anthropic.com/research/multi-agent-research-system) · [Context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents).
-- Google Research evaluó la coordinación de equipos y encontró que su utilidad
-  depende de la independencia de los bloques y de la dificultad de integrar
-  sus resultados. En su benchmark de planificación secuencial, el rendimiento
-  relativo cayó entre el 39 y el 70 % para las variantes multiagente evaluadas.
-  [Estudio de escalado](https://arxiv.org/abs/2512.08296).
-- El informe de Anthropic sobre equipos desplegados documenta un caso en que
-  las comunicaciones y trámites añadidos por los agentes acabaron ralentizando
-  las tareas. Conviene medir entregas verificadas y controlar el crecimiento
-  de reglas y mensajes. [Evidence from scaling agents](https://www.anthropic.com/institute/scaling-agents).
-
-Estas observaciones orientan los criterios de Forja. El ahorro efectivo y la
-calidad del resultado deben medirse en los proyectos y clientes que los utilizan.
+- **OpenAI:** empezar por un agente capaz y dividir solo ante bloques
+  independientes ([Guía práctica](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/) · [Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent)).
+- **Anthropic:** los equipos de agentes consumieron ~15× más tokens que un chat
+  (~4× un agente individual, es decir ~3,75× extra al repartir) y el exceso de
+  trámites ralentiza entregas ([Research system](https://www.anthropic.com/research/multi-agent-research-system) · [Scaling agents](https://www.anthropic.com/institute/scaling-agents)).
+- **Google Research:** la ventaja depende de la independencia entre bloques; en
+  planificación secuencial el rendimiento relativo cayó 39–70 % ([arXiv:2512.08296](https://arxiv.org/abs/2512.08296)).

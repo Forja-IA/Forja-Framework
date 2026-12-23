@@ -38,46 +38,36 @@ Un worktree separa cambios, no permisos: no es un sandbox de seguridad.
 ## Orquestación proporcional
 
 El coordinador elige la forma de trabajo que reduzca el coste total de
-resolver y verificar el encargo. Contar también la lectura de contexto,
-mensajes entre agentes, reintentos e integración.
+resolver y verificar el encargo (incluyendo contexto, mensajes, reintentos e
+integración), siempre dentro de los permisos y capacidades autorizados. Si el
+proyecto no declara otra regla, se admite un auxiliar nativo de solo lectura
+con la misma cuenta; escritura, otro proveedor o varios auxiliares requieren
+autorización.
 
 | Encargo | Forma de trabajo inicial |
 | --- | --- |
 | Ajuste pequeño o pasos estrechamente dependientes | Resolver directamente con el coordinador |
-| Bloque especializado que puede entregarse y verificarse por separado | Un auxiliar autorizado |
-| Varios bloques independientes, con ámbitos disjuntos | Pocos auxiliares en paralelo, normalmente dos o tres como máximo inicial |
+| Bloque especializado entregable y verificable por separado | Un auxiliar autorizado |
+| Varios bloques independientes, con ámbitos disjuntos | Pocos auxiliares en paralelo (2–3 como máximo inicial) |
 | Diseño incierto, decisión difícil de revertir o revisión importante | Un especialista o revisor con pregunta y ámbito concretos |
 
-- Antes de delegar, identificar qué aporta el auxiliar (especialización,
-  contexto separado, cobertura o reducción de tiempo) y cómo comprobar su
-  entrega. Ampliar el equipo cuando haya un beneficio concreto y capacidad
-  de integrar sus resultados. Los roles permanentes son opciones disponibles.
-- Cada auxiliar recibe un bloque de trabajo completo, criterio de aceptación,
-  dependencias, rutas de contexto y límites de escritura. Agrupar cambios
-  relacionados en un solo encargo y aprovechar las exploraciones y pruebas
-  que ya aportaron evidencia. Consultar archivos adicionales según necesidad.
-- Usar búsquedas, comprobaciones Git, pruebas y otras herramientas
-  deterministas para hechos que puedan resolver directamente. El coordinador
-  contrasta las entregas contra esas evidencias, con revisión semántica y
-  humana cuando el riesgo lo requiera.
-- Pedir una entrega breve con cambios o hallazgos, evidencia, pruebas y
-  bloqueos. Consultar diffs y registros completos cuando haya incertidumbre.
-  Limitar los mensajes de seguimiento a dependencias, decisiones, bloqueos
-  y entregas. Evitar rondas de coordinación que no produzcan avance.
-- Mantener los criterios de aceptación y las comprobaciones del proyecto.
-  Cerrar el encargo cuando estén satisfechos y acotar los reintentos según
-  el riesgo. Escalar si falta una capacidad o prueba concreta.
-
-Para escoger modelo, esfuerzo y medir el coste total, consultar la
-[guía de elección](../docs/eleccion_modelos.md).
+- Antes de delegar, identificar qué aporta el auxiliar y cómo comprobar su
+  entrega. Si un subagente nativo no hereda las instrucciones del proyecto ni
+  el estado Git, indicar explícitamente qué archivos debe leer.
+- Entregar un bloque completo con criterio de aceptación, rutas de contexto y
+  límites de escritura; preferir búsquedas, Git y pruebas deterministas frente
+  a rondas adicionales de coordinación.
+- Pedir una entrega breve (cambios o hallazgos, evidencia, pruebas y bloqueos)
+  y cerrar cuando se cumplan los criterios; el coordinador corrige ajustes
+  menores sin abrir otra ronda de revisión salvo cambio de diseño o riesgo.
 
 ## Elección de agentes, modelos y cuentas
 
 - Consultar las capacidades reales del cliente (por ejemplo
   `orchestrator_capabilities`) y los perfiles autorizados del proyecto. Usar la
   [guía de elección](../docs/eleccion_modelos.md) y la
-  [referencia de modelos](../docs/referencia_modelos.md) solo cuando haga falta
-  comparar opciones equivalentes.
+  [referencia de modelos](../docs/referencia_modelos.md) (disponibles en el
+  paquete canónico) cuando haga falta comparar opciones o medir una tanda.
 - Respetar las cuentas autorizadas: una cuota agotada no autoriza cambiar a
   cuenta de empresa ni a pago adicional sin permiso. Evitar reintentos en bucle.
 
