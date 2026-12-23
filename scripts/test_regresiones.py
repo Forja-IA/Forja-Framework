@@ -414,6 +414,34 @@ class PuertaCierreTests(unittest.TestCase):
                 f"Advertencia falsa en plantilla_agents.md: {v.ADVERTENCIAS}",
             )
 
+    def test_cierre_lee_politica_local_y_avisa_sin_remoto(self):
+        with tempfile.TemporaryDirectory(prefix="forja-politica-") as temporal:
+            raiz = continuidad.preparar(Path(temporal) / "casos")
+            proyecto = raiz / "relevo-correcto"
+
+            # Sin forja.cierre -> defecto manual y aviso sin remoto
+            v.validar_cierre(proyecto)
+            self.assertEqual(v.ERRORES, [])
+            self.assertTrue(any("forja.cierre): manual" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("no tiene remoto" in aviso for aviso in v.ADVERTENCIAS))
+
+            # Con forja.cierre=commit
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "config", "--local", "forja.cierre", "commit")
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("forja.cierre): commit" in linea for linea in v.RESUMEN_CIERRE))
+
+            # Valor desconocido -> degrada a manual con aviso
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            continuidad.git(proyecto, "config", "--local", "forja.cierre", "invalido")
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("forja.cierre): manual" in linea for linea in v.RESUMEN_CIERRE))
+            self.assertTrue(any("Valor desconocido" in aviso for aviso in v.ADVERTENCIAS))
+
 
 if __name__ == "__main__":
     unittest.main()

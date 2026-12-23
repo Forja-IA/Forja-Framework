@@ -102,7 +102,10 @@ Un permiso recordado en el chat no sustituye la política vigente.
     Git es satisfactoria.
   - `Cerrar y publicar`: hacer commit y push solo si el usuario pide ambos.
 
-Una petición genérica de cerrar o actualizar no autoriza commit ni push. Una
+Una petición genérica de cerrar o actualizar no autoriza commit ni push, salvo
+que el propietario haya fijado localmente `git config --local forja.cierre`
+(`commit` o `commit-push`, nunca versionado ni heredado al clonar) y pasen las
+pruebas y `--cierre` (rama actual, remoto confirmado y nunca `--force`). Una
 verificación fallida, un alcance dudoso o un dato sensible bloquean publicar.
 
 ## Git

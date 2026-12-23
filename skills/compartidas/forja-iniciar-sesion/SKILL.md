@@ -15,8 +15,9 @@ segura sin depender del chat.
 ## Pasos
 
 1. **Verificar contexto**: confirmar que la carpeta actual coincide con la
-   asignada y, si hay Git, comprobar en solo lectura rama, HEAD y estado. Si
-   hay discrepancia, detenerse y avisar.
+   asignada y, si hay Git, comprobar en solo lectura rama, HEAD y estado (si el
+   proyecto aún no tiene `.git/`, señalarlo brevemente). Si hay discrepancia,
+   detenerse y avisar.
 2. **Leer lo mínimo necesario**:
    - `INSTRUCCIONES.md` y el núcleo del framework que referencia;
    - `estado.md`;

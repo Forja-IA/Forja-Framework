@@ -39,9 +39,11 @@ confirmación explícita.
    - Si el usuario ya dio objetivo, verificación o criterio de organización,
      anotarlos; si no, dejarlos pendientes sin inventar arquitectura.
    - Dejar `estado.md` breve (< 50 líneas) listo para el primer bloque.
-5. **Git (solo con confirmación)**: no ejecutar `git init` ni commits sin
-   confirmación explícita. Recomendar Git y preparar `.gitignore` con `app/tmp/`
-   cuando se autorice.
+5. **Git y política local (solo con confirmación)**: no ejecutar `git init` ni
+   commits sin confirmación explícita, pero **ofrecerlo desde el primer cierre**
+   junto con `.gitignore` (`app/tmp/`) y la política local de cierre
+   (`git config --local forja.cierre manual|commit|commit-push`) para evitar
+   trabajar semanas sin historial ni copia externa.
 
 ## Respuesta
 

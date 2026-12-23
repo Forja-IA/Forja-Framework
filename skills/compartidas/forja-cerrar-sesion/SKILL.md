@@ -39,18 +39,22 @@ Si el usuario pide «deja relevo» o pausar un bloque:
    ejecutarse `python "<ruta-al-paquete>/scripts/validar_forja.py" --cierre "<ruta-del-proyecto>"`):
    comprobar rama, diff, archivos nuevos, verificaciones, alcance y ausencia de
    secretos o rutas personales.
-6. **Aplicar solo el nivel de cierre pedido**:
+6. **Aplicar el nivel de cierre autorizado**:
    - `Cierre normal`: actualizar el relevo y recomendar siguiente paso (sin
      commit ni push).
-   - `Cerrar y guardar hito`: crear commit solo si el usuario lo pide
-     expresamente y la puerta Git es satisfactoria (sin push).
-   - `Cerrar y publicar`: hacer commit y push solo si el usuario pide ambos y
-     la puerta Git es satisfactoria.
+   - `Cerrar y guardar hito`: crear commit si el usuario lo pide expresamente
+     (o si `git config --local forja.cierre` es `commit`) y la puerta Git y las
+     pruebas pasan.
+   - `Cerrar y publicar`: hacer commit y push a la rama actual del remoto
+     confirmado (nunca `--force`) si el usuario pide ambos (o si
+     `git config --local forja.cierre` es `commit-push`) y todo pasa.
 
-Decir «cierra sesión», «guarda el estado» o «actualiza todo» **no autoriza por
-sí solo commit ni push**. Una verificación fallida, un alcance dudoso o datos
-sensibles bloquean publicar. Si queda integración de worktree pendiente,
-conservar el worktree y declararlo explícitamente.
+Sin `forja.cierre` configurado en `.git/config` local, decir «cierra sesión»,
+«guarda el estado» o «actualiza todo» **no autoriza por sí solo commit ni push**.
+Una verificación fallida, un alcance dudoso, falta de remoto o datos sensibles
+bloquean publicar. Si el proyecto aún no tiene `.git/`, avisarlo visiblemente.
+Si queda integración de worktree pendiente, conservar el worktree y declararlo
+explícitamente.
 
 ## Resumen final
 

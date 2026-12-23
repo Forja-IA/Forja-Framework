@@ -1142,11 +1142,49 @@ def validar_cierre(proyecto: Path) -> None:
         "Existen commits posteriores a la última actualización de estado.md; revisar si el relevo está al día",
     )
 
+    politica_raw = _git(proyecto, "config", "--local", "--get", "forja.cierre")
+    valor_politica = (
+        politica_raw.stdout.strip().lower()
+        if politica_raw is not None and politica_raw.returncode == 0
+        else ""
+    )
+    if not valor_politica:
+        politica_cierre = "manual"
+    elif valor_politica in {"manual", "commit", "commit-push"}:
+        politica_cierre = valor_politica
+    else:
+        politica_cierre = "manual"
+        advertir(
+            False,
+            f"Valor desconocido en git config --local forja.cierre ({valor_politica!r}); se aplica 'manual'",
+        )
+
+    remotos_res = _git(proyecto, "remote")
+    remotos = [r.strip() for r in remotos_res.stdout.splitlines() if r.strip()] if remotos_res and remotos_res.returncode == 0 else []
+    advertir(bool(remotos), "El repositorio no tiene remoto configurado (sin copia externa)")
+
+    sin_subir: int | None = None
+    if head and remotos:
+        conteo = _git(proyecto, "rev-list", "--count", "@{u}..HEAD")
+        if conteo is not None and conteo.returncode == 0 and conteo.stdout.strip().isdigit():
+            sin_subir = int(conteo.stdout.strip())
+            advertir(
+                sin_subir == 0,
+                f"Hay {sin_subir} commit(s) local(es) sin subir al remoto",
+            )
+    if politica_cierre == "commit-push" and not remotos:
+        advertir(
+            False,
+            "forja.cierre=commit-push requiere un remoto configurado; hasta entonces se limita a commit local o manual",
+        )
+
     RESUMEN_CIERRE.extend(
         [
             f"Rama: {rama} | HEAD: {(head or '(sin commits)')[:12]} | Worktree enlazado: {'sí' if es_worktree else 'no'}",
             f"Cambios pendientes: {len(preparados)} en staging, {len(modificados)} modificados, {len(sin_rastrear)} sin rastrear, {len(conflictos)} conflictos",
             f"estado.md actualizado en cambios locales: {'sí' if estado_tocado else 'no'}",
+            f"Política local de cierre (git config forja.cierre): {politica_cierre}"
+            + (f" | Remotos: {', '.join(remotos)}" if remotos else " | Remotos: ninguno"),
         ]
     )
 
