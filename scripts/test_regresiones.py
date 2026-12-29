@@ -509,6 +509,87 @@ class PuertaCierreTests(unittest.TestCase):
             self.assertTrue(any("Política efectiva de cierre: manual" in linea for linea in v.RESUMEN_CIERRE))
             self.assertTrue(any("Valor desconocido" in aviso for aviso in v.ADVERTENCIAS))
 
+    def test_aviso_caracteres_estado_y_agents(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "casos"
+            continuidad.preparar(destino)
+            proyecto = destino / "relevo-correcto"
+
+            # Infla estado.md y AGENTS.md por caracteres sin superar 50/80 líneas
+            estado_original = (proyecto / "estado.md").read_text(encoding="utf-8")
+            (proyecto / "estado.md").write_text(estado_original + "\n" + ("x" * 5200) + "\n", encoding="utf-8")
+            agents_original = (proyecto / "AGENTS.md").read_text(encoding="utf-8")
+            (proyecto / "AGENTS.md").write_text(agents_original + "\n" + ("y" * 4200) + "\n", encoding="utf-8")
+
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.validar_proyecto(proyecto)
+            self.assertEqual(v.ERRORES, [])
+            self.assertTrue(any("estado.md supera los 5.000 caracteres" in a for a in v.ADVERTENCIAS))
+            self.assertTrue(any("AGENTS.md supera los 4.000 caracteres" in a for a in v.ADVERTENCIAS))
+
+    def test_cierre_detecta_secretos_en_diff_y_commits_sin_subir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "casos"
+            continuidad.preparar(destino)
+            proyecto = destino / "relevo-correcto"
+            remoto = Path(tmp) / "remoto.git"
+            remoto.mkdir()
+            continuidad.git(remoto, "init", "--bare", "--quiet")
+            continuidad.git(proyecto, "remote", "add", "origin", str(remoto))
+            continuidad.git(proyecto, "push", "-u", "origin", "main")
+
+            # 1. Secreto en archivo nuevo sin rastrear -> bloquea sin imprimir el valor
+            falso_token = "ghp_" + ("9" * 24)
+            (proyecto / "app" / "nota.py").write_text(f"TOKEN = '{falso_token}'\n", encoding="utf-8")
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("Posibles secretos detectados" in e for e in v.ERRORES))
+            self.assertFalse(any(falso_token in e for e in v.ERRORES))
+            self.assertTrue(any("Verificación funcional: no ejecutada por validar_forja.py" in l for l in v.RESUMEN_CIERRE))
+
+            # 2. Secreto ya commiteado pero pendiente de push -> sigue bloqueando
+            continuidad.git(proyecto, "add", "app/nota.py")
+            continuidad.git(proyecto, "commit", "-m", "Add token")
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertTrue(any("commits sin subir" in e and "token GitHub" in e for e in v.ERRORES))
+            self.assertFalse(any(falso_token in e for e in v.ERRORES))
+
+    def test_cierre_avisa_rutas_locales_solo_en_publico(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "casos"
+            continuidad.preparar(destino)
+            proyecto = destino / "relevo-correcto"
+            ruta_ficticia = "C:" + "/Users/" + "demo/proyecto"
+            (proyecto / "app" / "doc.txt").write_text(f"ruta={ruta_ficticia}\n", encoding="utf-8")
+
+            # En privado: no debe emitir aviso de ruta local en repositorio público
+            instr = (proyecto / "INSTRUCCIONES.md").read_text(encoding="utf-8")
+            instr_priv = instr + "\n- **Ámbito y visibilidad:** `personal / privado`\n"
+            (proyecto / "INSTRUCCIONES.md").write_text(instr_priv, encoding="utf-8")
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertFalse(any("rutas locales de usuario en repositorio público" in a for a in v.ADVERTENCIAS))
+
+            # En público: sí emite aviso (no error)
+            (proyecto / "INSTRUCCIONES.md").write_text(
+                instr_priv.replace("`personal / privado`", "`personal / público`"),
+                encoding="utf-8",
+            )
+            v.ERRORES.clear()
+            v.ADVERTENCIAS.clear()
+            v.RESUMEN_CIERRE.clear()
+            v.validar_cierre(proyecto)
+            self.assertEqual(v.ERRORES, [])
+            self.assertTrue(any("rutas locales de usuario en repositorio público" in a for a in v.ADVERTENCIAS))
+
 
 if __name__ == "__main__":
     unittest.main()

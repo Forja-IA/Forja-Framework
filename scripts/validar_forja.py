@@ -854,6 +854,15 @@ def validar_proyecto(proyecto: Path) -> None:
             is not None,
             "AGENTS.md no trata el contenido externo como no confiable",
         )
+        agents_chars = len(agents.replace("\r\n", "\n"))
+        advertir(
+            len(agents.splitlines()) <= 80,
+            "AGENTS.md supera las 80 líneas de referencia",
+        )
+        advertir(
+            agents_chars <= 4000,
+            f"AGENTS.md supera los 4.000 caracteres de referencia ({agents_chars})",
+        )
 
     estado_ruta = proyecto / "estado.md"
     if estado_ruta.is_file():
@@ -868,9 +877,14 @@ def validar_proyecto(proyecto: Path) -> None:
             "## Notas",
         ):
             comprobar(seccion in estado, f"estado.md no contiene {seccion}")
+        estado_chars = len(estado.replace("\r\n", "\n"))
         advertir(
             len(estado.splitlines()) <= 50,
             "estado.md supera las 50 líneas de referencia",
+        )
+        advertir(
+            estado_chars <= 5000,
+            f"estado.md supera los 5.000 caracteres de referencia ({estado_chars})",
         )
 
     instrucciones_ruta = proyecto / "INSTRUCCIONES.md"
@@ -1130,6 +1144,29 @@ def validar_cierre(proyecto: Path) -> None:
         f"Posibles archivos sensibles en cambios pendientes (bloquean publicación): {', '.join(sensibles_cambios)}",
     )
 
+    patrones_secreto = (
+        ("clave privada PEM", re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")),
+        ("token GitHub", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+        ("clave AWS", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+        ("clave API", re.compile(r"\bsk-(?:ant-api\d+-|proj-)[A-Za-z0-9_-]{20,}\b|\bAIza[0-9A-Za-z_-]{35}\b|\bsk_live_[0-9A-Za-z]{20,}\b")),
+    )
+    patron_ruta_usuario = re.compile(r"(?i)[a-z]:(?:\\|\\\\|/)users(?:\\|\\\\|/)[^<\s`\"')]+")
+
+    def _escanear_diff(texto_diff: str, origen: str, secretos_out: set[str], rutas_out: set[str]) -> None:
+        archivo_actual = origen
+        for linea in texto_diff.splitlines():
+            if linea.startswith("+++ b/"):
+                archivo_actual = linea[6:]
+                continue
+            if not linea.startswith("+") or linea.startswith("+++"):
+                continue
+            contenido_linea = linea[1:]
+            for etiqueta, patron in patrones_secreto:
+                if patron.search(contenido_linea):
+                    secretos_out.add(f"{etiqueta} en {archivo_actual} ({origen})")
+            if patron_ruta_usuario.search(contenido_linea):
+                rutas_out.add(f"{archivo_actual} ({origen})")
+
     estado_desfasado = False
     if head and not estado_tocado:
         ultimo_estado = _git(proyecto, "log", "-1", "--format=%H", "--", "estado.md")
@@ -1265,8 +1302,53 @@ def validar_cierre(proyecto: Path) -> None:
             f"estado.md actualizado en cambios locales: {'sí' if estado_tocado else 'no'}",
             f"Política efectiva de cierre: {politica_efectiva} (configurada: {politica_config})"
             + (f" | Remotos: {', '.join(remotos)}" if remotos else " | Remotos: ninguno"),
+            "Verificación funcional: no ejecutada por validar_forja.py (confirmar pruebas de la app antes de darla por aceptada)",
         ]
     )
+
+    secretos_contenido: set[str] = set()
+    rutas_personales_contenido: set[str] = set()
+    for etiqueta_diff, args_diff in (
+        ("cambios locales", ("diff", "--unified=0", "--no-color")),
+        ("staging", ("diff", "--cached", "--unified=0", "--no-color")),
+    ):
+        res_diff = _git(proyecto, *args_diff)
+        if res_diff is not None and res_diff.returncode == 0 and res_diff.stdout:
+            _escanear_diff(res_diff.stdout, etiqueta_diff, secretos_contenido, rutas_personales_contenido)
+
+    if sin_subir and sin_subir > 0:
+        res_salientes = _git(proyecto, "diff", "--unified=0", "--no-color", "@{u}..HEAD")
+        if res_salientes is not None and res_salientes.returncode == 0 and res_salientes.stdout:
+            _escanear_diff(res_salientes.stdout, "commits sin subir", secretos_contenido, rutas_personales_contenido)
+
+    for ruta_rel in sin_rastrear:
+        archivo_nuevo = proyecto / ruta_rel
+        if not archivo_nuevo.is_file():
+            continue
+        try:
+            if archivo_nuevo.stat().st_size > 512 * 1024:
+                continue
+            raw = archivo_nuevo.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in raw:
+            continue
+        texto_nuevo = raw.decode("utf-8", errors="ignore")
+        for etiqueta, patron in patrones_secreto:
+            if patron.search(texto_nuevo):
+                secretos_contenido.add(f"{etiqueta} en {ruta_rel} (archivo nuevo)")
+        if patron_ruta_usuario.search(texto_nuevo):
+            rutas_personales_contenido.add(f"{ruta_rel} (archivo nuevo)")
+
+    comprobar(
+        not secretos_contenido,
+        f"Posibles secretos detectados en contenido pendiente o commits sin subir: {', '.join(sorted(secretos_contenido))}",
+    )
+    if visibilidad_publica:
+        advertir(
+            not rutas_personales_contenido,
+            f"Posibles rutas locales de usuario en repositorio público: {', '.join(sorted(rutas_personales_contenido))}",
+        )
 
 
 def validar_instalacion(instalacion: Path) -> None:
